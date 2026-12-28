@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KidSpeak Safari: Ultra Smart Edition (GitHub Sync)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Fredoka', 'Nunito', sans-serif;
+      background-color: #FFFDF5;
+      background-image: radial-gradient(#FDE047 1.5px, transparent 1.5px), radial-gradient(#38BDF8 1.5px, #FFFDF5 1.5px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      touch-action: manipulation;
+    }
+    .font-ui { font-family: 'Nunito', sans-serif; }
+    .bounce-pulse { animation: gentleBounce 2s infinite ease-in-out; }
+    @keyframes gentleBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .mic-recording-pulse { animation: recordGlow 1.2s infinite alternate ease-in-out; }
+    @keyframes recordGlow {
+      from { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.4), 0 0 0 14px rgba(239, 68, 68, 0.2); }
+      to { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0.7), 0 0 0 24px rgba(239, 68, 68, 0.25); }
+    }
+    .card-shadow {
+      box-shadow: 0 12px 24px -6px rgba(245, 158, 11, 0.22), 0 6px 10px -4px rgba(245, 158, 11, 0.12);
+    }
+    .wobble { animation: wobbleAnim 0.4s ease-in-out; }
+    @keyframes wobbleAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-3deg); }
+      75% { transform: translateX(8px) rotate(3deg); }
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="h-[100dvh] w-screen overflow-hidden flex flex-col text-slate-800 select-none">
+
+  <!-- Toast Notification (Thay thế cho alert) -->
+  <div id="toastContainer" class="fixed top-14 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <header class="w-full px-3 py-1.5 flex flex-col gap-1.5 border-b border-amber-200/80 bg-white/95 backdrop-blur-md shrink-0 z-20 shadow-sm">
+    <div class="w-full flex items-center justify-between gap-1">
+      <div class="flex items-center gap-1 shrink-0">
+        <span class="text-xl sm:text-2xl">🦁</span>
+        <h1 class="text-sm sm:text-base font-black text-amber-600 tracking-tight hidden xs:inline">KidSpeak Safari</h1>
+        <!-- GitHub Sync Status Dot -->
+        <span id="ghSyncIndicator" title="Trạng thái đồng bộ GitHub" class="w-2.5 h-2.5 rounded-full bg-slate-300 border border-white shadow-sm ml-1 cursor-pointer" onclick="openParentGate('githubSync')"></span>
+      </div>
+
+      <!-- 4-Level Strictness Toggle directly on Header -->
+      <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 shrink-0">
+        <button onclick="setStrictness('ultra_easy')" id="topStrictUltra" class="px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all bg-emerald-500 text-white shadow-sm" title="Khớp >= 45% (Bé 5-6 tuổi)">
+          👶 Siêu Dễ
+        </button>
+        <button onclick="setStrictness('easy')" id="topStrictEasy" class="px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all text-slate-600" title="Khớp >= 55% (Dễ)">
+          🌱 Dễ
+        </button>
+        <button onclick="setStrictness('medium')" id="topStrictMed" class="px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all text-slate-600" title="Khớp >= 70% (Tiêu chuẩn)">
+          👍 Vừa
+        </button>
+        <button onclick="setStrictness('strict')" id="topStrictHigh" class="px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all text-slate-600" title="Khớp >= 85% (Khó)">
+          🔥 Khó
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+          <button id="modePracticeBtn" onclick="switchAppMode('practice')" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-black transition-all bg-amber-400 text-amber-950 shadow-sm">
+            🎙️ Nói
+          </button>
+          <button id="modeQuizBtn" onclick="switchAppMode('quiz')" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-xs font-black transition-all text-slate-600 hover:text-slate-900">
+            🎯 Đố vui
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-amber-100 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border-2 border-amber-300 shadow-sm">
+          <span class="text-xs">⭐</span>
+          <span id="starCounter" class="font-black text-amber-900 text-xs">0</span>
+        </div>
+
+        <button onclick="openParentGate()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold p-1.5 rounded-xl text-xs shadow transition" title="Góc Phụ Huynh & Đồng bộ GitHub">
+          ⚙️
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Categories, Add Topic, and Lessons -->
+    <div class="w-full flex items-center gap-2">
+      <div id="categoryTabs" class="flex-1 flex items-center gap-2 overflow-x-auto hide-scrollbar py-0.5"></div>
+
+      <button onclick="openParentGate('addCategory')" class="shrink-0 flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 active:scale-95 text-amber-950 font-black rounded-xl px-2.5 py-1.5 text-xs shadow-sm border border-amber-300 transition" title="Tạo chủ đề mới">
+        <span class="text-sm">➕</span> <span class="hidden sm:inline">Thêm chủ đề</span>
+      </button>
+
+      <div class="shrink-0 flex items-center gap-1 bg-amber-50 border-2 border-amber-300 rounded-xl px-2 py-1 shadow-sm">
+        <span class="text-xs">📖</span>
+        <select id="lessonSelect" onchange="handleSelectLesson(this.value)" class="bg-transparent text-xs font-black text-amber-900 focus:outline-none cursor-pointer max-w-[120px] truncate">
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main id="practiceView" class="flex-1 w-full max-w-md mx-auto px-3 py-1.5 flex flex-col items-center justify-between min-h-0">
+    <div class="w-full bg-white rounded-3xl border-4 border-amber-300 card-shadow p-2.5 sm:p-3 flex flex-col items-center justify-between flex-1 min-h-0 relative">
+      <div class="w-full flex items-center justify-between px-1 shrink-0">
+        <button onclick="navigateWord(-1)" class="w-8 h-8 flex items-center justify-center bg-amber-100 hover:bg-amber-200 active:scale-90 text-amber-800 font-black rounded-full shadow-sm transition">
+          ‹
+        </button>
+        
+        <div class="flex items-center gap-2">
+          <span id="cardIndexBadge" class="text-[11px] font-black uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+            TỪ 1 / 1
+          </span>
+          <div class="flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+            <span class="text-[10px] text-amber-800 font-bold">Lần nói:</span>
+            <div id="attemptDots" class="flex gap-1">
+              <span class="w-2.5 h-2.5 rounded-full border border-amber-400 bg-transparent"></span>
+              <span class="w-2.5 h-2.5 rounded-full border border-amber-400 bg-transparent"></span>
+              <span class="w-2.5 h-2.5 rounded-full border border-amber-400 bg-transparent"></span>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="navigateWord(1)" class="w-8 h-8 flex items-center justify-center bg-amber-100 hover:bg-amber-200 active:scale-90 text-amber-800 font-black rounded-full shadow-sm transition">
+          ›
+        </button>
+      </div>
+
+      <!-- Mascot Guidance -->
+      <div class="w-full bg-amber-50 rounded-2xl p-1.5 border border-amber-200 flex items-center gap-2 mt-1 shrink-0">
+        <div id="mascotAvatar" class="text-2xl transition-transform duration-200">🐲</div>
+        <p id="mascotText" class="text-xs sm:text-sm font-bold text-amber-900 leading-snug flex-1">
+          Bé hãy bấm nút Micro màu đỏ và đọc to từ vựng nhé!
+        </p>
+      </div>
+
+      <!-- Visual Area -->
+      <div class="flex-1 w-full flex items-center justify-center my-1 min-h-0 relative overflow-hidden">
+        <div id="imageDisplayWrapper" class="w-full h-full rounded-2xl border-4 border-amber-300/80 p-1 bg-gradient-to-b from-amber-50/50 via-sky-50/20 to-white flex items-center justify-center shadow-inner overflow-hidden">
+          <div id="visualHolder" class="w-full h-full flex items-center justify-center"></div>
+        </div>
+      </div>
+
+      <!-- Target Word Title & Female Teacher Audio Button -->
+      <div class="text-center shrink-0 my-0.5">
+        <div class="flex items-center justify-center gap-2">
+          <h2 id="targetWord" class="text-2xl sm:text-3xl font-black text-slate-800 tracking-wide uppercase">
+            CAR
+          </h2>
+          <span id="targetIpa" class="text-[11px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">
+            /kɑːr/
+          </span>
+          <button id="listenTeacherBtn" onclick="speakTargetWord()" class="flex items-center gap-1 bg-pink-500 hover:bg-pink-600 active:scale-95 text-white text-[11px] font-black px-2.5 py-1 rounded-full shadow transition-all">
+            <span>👩‍🏫</span>
+            <span>Nghe cô đọc</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Real-time transcript feedback and strictness tags -->
+      <div class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-2.5 py-1 shrink-0 flex flex-col gap-0.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <div class="flex items-center gap-1 overflow-hidden flex-1 mr-2">
+            <span class="text-[10px] font-bold text-slate-400 shrink-0">Pip nghe:</span>
+            <span id="liveHeardTranscript" class="font-black text-indigo-600 truncate italic">"..."</span>
+          </div>
+          <span id="cardStrictnessTag" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+            Khớp >= 45%
+          </span>
+        </div>
+        <div class="w-full flex items-center justify-between text-[10px] font-bold text-slate-500">
+          <span id="micStatusText" class="text-amber-600">Sẵn sàng thu âm</span>
+          <span id="matchPercentBadge" class="text-slate-400">Độ khớp: 0%</span>
+        </div>
+      </div>
+
+      <!-- Gentle Pass Button (Appears when child tries 2+ times) -->
+      <div id="parentPassWrap" class="hidden w-full pt-1 shrink-0">
+        <button onclick="handleGentlePassWord()" class="w-full py-1.5 px-3 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-500 hover:to-yellow-500 active:scale-95 text-amber-950 font-black text-xs rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition">
+          <span>🌟</span> <span>Bé đã cố gắng rất nhiều! Châm chước qua từ này (+1 sao)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Microphone Big Button -->
+    <div class="w-full py-1.5 flex flex-col items-center justify-center shrink-0">
+      <div class="relative flex items-center justify-center">
+        <button id="recordBtn" onclick="toggleVoiceInput()" class="relative z-10 w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-tr from-rose-500 to-pink-500 border-4 border-white shadow-xl flex items-center justify-center text-3xl text-white transition-all active:scale-90 bounce-pulse">
+          <span id="micIcon">🎙️</span>
+        </button>
+      </div>
+      <p id="subHint" class="text-[11px] font-bold text-slate-500 mt-1">Chạm Micro và đọc to tiếng Anh nha!</p>
+    </div>
+  </main>
+
+  <main id="quizView" class="hidden flex-1 w-full max-w-md mx-auto px-3 py-1.5 flex flex-col items-center justify-between min-h-0">
+    <div class="w-full bg-white rounded-3xl border-4 border-sky-300 card-shadow p-3 flex flex-col items-center justify-between flex-1 min-h-0 relative">
+      <div class="w-full flex items-center justify-between px-2 shrink-0 border-b border-sky-100 pb-1.5">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xl">🎯</span>
+          <span id="quizLessonBadge" class="text-xs font-black text-sky-800 bg-sky-100 px-2.5 py-0.5 rounded-full">
+            Bài: Bài 1
+          </span>
+        </div>
+        <span id="quizProgressBadge" class="text-xs font-black text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+          Câu 1 / 3
+        </span>
+      </div>
+
+      <div class="w-full flex flex-col items-center justify-center my-1.5 shrink-0">
+        <p class="text-xs font-bold text-slate-500 mb-1">Bé hãy bấm nghe cô đọc rồi chọn hình đúng nhé:</p>
+        <button onclick="playQuizPromptAudio()" class="flex items-center gap-2 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 active:scale-95 text-white font-black px-4 py-2 rounded-2xl shadow-md transition-transform">
+          <span class="text-2xl animate-pulse">🔊</span>
+          <span class="text-xs sm:text-sm tracking-wide">Bấm để nghe lại</span>
+        </button>
+      </div>
+
+      <!-- 4-choice 2x2 Grid -->
+      <div id="quizOptionsGrid" class="flex-1 w-full grid grid-cols-2 gap-2 sm:gap-2.5 items-center justify-center p-1 min-h-0"></div>
+
+      <div id="quizFeedbackBox" class="w-full bg-sky-50 border border-sky-200 rounded-2xl p-1.5 text-center shrink-0 mt-1">
+        <p id="quizFeedbackText" class="text-xs font-bold text-sky-900">
+          Chạm vào bức ảnh đúng với từ cô vừa đọc nhé! 👆
+        </p>
+      </div>
+    </div>
+
+    <div class="w-full py-1 flex items-center justify-center shrink-0">
+      <button onclick="switchAppMode('practice')" class="text-xs font-bold text-slate-500 hover:text-slate-800 bg-white/80 px-4 py-1 rounded-full border border-slate-200 shadow-sm">
+        ↩️ Quay lại luyện nói
+      </button>
+    </div>
+  </main>
+
+  <!-- PARENT MATH GATE MODAL -->
+  <div id="parentGateModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 font-ui">
+    <div class="bg-white rounded-3xl p-6 max-w-xs w-full text-center border-4 border-amber-400 shadow-2xl">
+      <div class="text-3xl mb-1">🔐</div>
+      <h3 class="text-lg font-black text-slate-800">Khu vực Phụ huynh</h3>
+      <p class="text-xs text-slate-500 font-semibold mb-3">Tính nhẩm để mở cài đặt giáo trình:</p>
+      <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200 mb-3">
+        <p id="mathQuestion" class="text-xl font-black text-amber-900">4 + 5 = ?</p>
+      </div>
+      <input id="mathAnswerInput" type="number" pattern="[0-9]*" class="w-full text-center text-xl font-bold py-2 border-2 border-slate-300 rounded-xl mb-3 focus:outline-none focus:border-indigo-500" placeholder="Đáp án" />
+      <div class="flex gap-2">
+        <button onclick="closeParentGate()" class="flex-1 py-2 rounded-xl bg-slate-100 font-bold text-slate-600 text-sm hover:bg-slate-200">Hủy</button>
+        <button onclick="verifyParentMath()" class="flex-1 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 font-black text-slate-900 text-sm shadow">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARENT STUDIO MODAL -->
+  <div id="parentStudioModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 font-ui">
+    <div class="bg-white rounded-3xl p-4 sm:p-5 max-w-lg w-full max-h-[92vh] flex flex-col border-4 border-indigo-300 shadow-2xl">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+        <div>
+          <h2 class="text-base font-black text-slate-800 flex items-center gap-1.5">
+            <span>⚙️</span> Quản Lý Giáo Trình & Đồng Bộ GitHub
+          </h2>
+          <p class="text-[11px] text-slate-500 font-semibold">Lưu dữ liệu trực tiếp lên GitHub để mở mọi nơi</p>
+        </div>
+        <button onclick="closeParentStudio()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto pr-1 mt-3 space-y-3">
+        <!-- GITHUB CLOUD SYNC SECTION -->
+        <div id="githubSyncSection" class="bg-slate-900 text-white p-3.5 rounded-2xl border-2 border-slate-700 space-y-2.5 shadow-md">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black flex items-center gap-1.5 text-amber-300">
+              <span>☁️</span> <span>Đồng Bộ Dữ Liệu Lên GitHub (data.json)</span>
+            </span>
+            <span id="ghStatusText" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">
+              Chưa kết nối
+            </span>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 block mb-0.5">GitHub Username (Chủ Repo):</label>
+              <input id="ghOwnerInput" type="text" placeholder="vd: nguyenvana" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 block mb-0.5">Tên Repository:</label>
+              <input id="ghRepoInput" type="text" placeholder="vd: kidspeak-safari" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="text-[10px] font-bold text-slate-400 block mb-0.5">Đường dẫn file JSON trên GitHub:</label>
+              <input id="ghPathInput" type="text" value="data.json" placeholder="data.json" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="text-[10px] font-bold text-slate-400 block mb-0.5">Nhánh (Branch):</label>
+              <input id="ghBranchInput" type="text" value="main" placeholder="main" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-bold text-slate-400 block mb-0.5">GitHub Personal Access Token (Quyền <code>repo</code> / <code>Contents</code>):</label>
+            <input id="ghTokenInput" type="password" placeholder="ghp_xxxxxxxxxxxx hoặc github_pat_..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-white focus:outline-none focus:border-amber-400" />
+            <p class="text-[9px] text-slate-400 mt-1">
+              * Token chỉ lưu trên trình duyệt của máy bạn. Khi sang máy mới, nhập lại Token và bấm "Tải từ GitHub".
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-300 cursor-pointer">
+              <input type="checkbox" id="ghAutoSyncCheckbox" class="w-3.5 h-3.5 accent-amber-400 rounded" />
+              <span>Tự động đẩy lên GitHub khi thêm/xóa từ</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <button onclick="saveGitHubConfig()" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-bold py-1.5 px-2 rounded-xl text-[11px] transition">
+              💾 Lưu cấu hình
+            </button>
+            <button onclick="pullFromGitHub(false)" class="bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-black py-1.5 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1 shadow transition">
+              <span>⬇️</span> <span>Tải về</span>
+            </button>
+            <button onclick="pushToGitHub(false)" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-1.5 px-2 rounded-xl text-[11px] flex items-center justify-center gap-1 shadow transition">
+              <span>⬆️</span> <span>Lưu GitHub</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4-Level Strictness Setting -->
+        <div class="bg-rose-50/80 p-3 rounded-2xl border-2 border-rose-300 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-rose-950 flex items-center gap-1.5">
+              <span class="text-base">🎯</span> <span>Độ nghiêm ngặt chấm phát âm:</span>
+            </span>
+            <span id="modalStrictnessBadge" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">
+              Siêu Dễ (45%)
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <button type="button" onclick="setStrictness('ultra_easy')" id="modalBtnStrictUltra" class="py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-emerald-500 border-emerald-600 text-white shadow-sm">
+              👶 Siêu Dễ
+              <span class="block text-[9px] font-normal text-white">Khớp >= 45%</span>
+            </button>
+            <button type="button" onclick="setStrictness('easy')" id="modalBtnStrictEasy" class="py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-white border-slate-200 text-slate-700">
+              🌱 Dễ
+              <span class="block text-[9px] font-normal text-slate-500">Khớp >= 55%</span>
+            </button>
+            <button type="button" onclick="setStrictness('medium')" id="modalBtnStrictMed" class="py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-white border-slate-200 text-slate-700">
+              👍 Tiêu chuẩn
+              <span class="block text-[9px] font-normal text-slate-500">Khớp >= 70%</span>
+            </button>
+            <button type="button" onclick="setStrictness('strict')" id="modalBtnStrictHigh" class="py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-white border-slate-200 text-slate-700">
+              🔥 Khó
+              <span class="block text-[9px] font-normal text-slate-500">Khớp >= 85%</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- JSON File Backup & Import -->
+        <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
+          <p class="text-xs font-black text-amber-900 mb-2">💾 Sao lưu thủ công (File .json trên máy):</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportDataToJSON()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-black py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow">
+              <span>💾</span> <span>Lưu file .json</span>
+            </button>
+            <label class="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-black py-2 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow cursor-pointer text-center">
+              <span>📂</span> <span>Mở file .json</span>
+              <input type="file" id="jsonFileInput" accept=".json" onchange="importDataFromJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Topic Manager -->
+        <div class="bg-emerald-50/90 p-3 rounded-2xl border-2 border-emerald-300 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-emerald-950 flex items-center gap-1.5">
+              <span class="text-base">🎨</span> <span>Quản Lý Chủ Đề (Thêm / Xóa):</span>
+            </span>
+            <span id="topicCountBadge" class="text-[10px] bg-emerald-200 text-emerald-900 px-2 py-0.5 rounded-full font-black">4 chủ đề</span>
+          </div>
+          <div id="studioCategoriesList" class="space-y-1.5 max-h-32 overflow-y-auto pr-1"></div>
+          <div class="pt-2 border-t border-emerald-200">
+            <div class="flex gap-2">
+              <input id="newThemeIconInput" type="text" class="w-12 px-1 py-1.5 rounded-xl border border-emerald-300 text-center text-base font-bold bg-white" value="🌟" />
+              <input id="newThemeNameInput" type="text" placeholder="Tên chủ đề mới (vd: Numbers, Colors, School...)" class="flex-1 px-3 py-1.5 rounded-xl border border-emerald-300 text-xs font-bold bg-white focus:outline-none focus:border-emerald-600" />
+              <button onclick="handleCreateNewCategory()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow shrink-0">
+                ➕ Thêm
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lesson Manager -->
+        <div class="bg-sky-50/70 p-3 rounded-2xl border border-sky-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black text-sky-900 flex items-center gap-1">
+              <span>📖</span> <span>Bài học trong chủ đề:</span>
+            </span>
+            <button onclick="handleCreateNewLesson()" class="bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-bold px-2.5 py-1 rounded-lg text-[11px] shadow">
+              ➕ Thêm bài mới
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="studioLessonSelect" onchange="handleStudioChangeLesson(this.value)" class="flex-1 bg-white border border-sky-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800"></select>
+            <button onclick="handleDeleteCurrentLesson()" class="text-rose-600 hover:text-rose-800 bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl text-xs font-bold">
+              🗑️ Xóa bài này
+            </button>
+          </div>
+        </div>
+
+        <!-- Add Word Form with Smart Visual Generator & Local Image Upload -->
+        <div class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200 space-y-2.5">
+          <p class="text-xs font-black text-indigo-900 flex items-center justify-between">
+            <span>➕ Thêm từ mới vào bài đang chọn:</span>
+            <span id="studioCurrentLessonName" class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md font-bold text-[11px]">Bài 1</span>
+          </p>
+
+          <div class="flex gap-2">
+            <input id="newWordInput" type="text" placeholder="Từ tiếng Anh (vd: LION, CAT, CAR, TABLE)" class="flex-1 px-3 py-1.5 rounded-xl border-2 border-indigo-200 text-sm uppercase font-black focus:outline-none focus:border-indigo-500" />
+            <button onclick="searchWordImagesTrigger()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black px-3 py-1.5 rounded-xl text-xs flex items-center gap-1 shadow shrink-0 active:scale-95">
+              <span>🔍</span> <span>Tìm ảnh</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <input id="newIpaInput" type="text" placeholder="Phiên âm (tự động)" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" />
+            <input id="newAltsInput" type="text" placeholder="Âm ngọng chấp nhận" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" />
+          </div>
+
+          <!-- Image Selector & Local Device Upload -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
+              <span id="imageSelectorTitle">Chọn ảnh thực tế bên dưới hoặc tải ảnh từ máy:</span>
+              <label class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-2 py-0.5 rounded-lg cursor-pointer flex items-center gap-1 shadow-sm">
+                <span>📁 Tải ảnh từ máy</span>
+                <input type="file" id="localImgFileInput" accept="image/*" onchange="handleLocalImageUpload(event)" class="hidden" />
+              </label>
+            </div>
+
+            <div id="imageCandidateGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-36 overflow-y-auto bg-white p-2 rounded-xl border border-indigo-200 min-h-[60px]">
+              <div class="col-span-full py-2 text-center text-xs text-slate-400 italic">
+                Gõ từ tiếng Anh (LION, CAT, CAR...) rồi bấm "Tìm ảnh"!
+              </div>
+            </div>
+            <input id="newImgUrlInput" type="text" placeholder="Hoặc dán trực tiếp link ảnh online..." class="w-full mt-1 px-2.5 py-1 rounded-lg border border-slate-200 text-[11px]" />
+          </div>
+
+          <button onclick="handleAddCustomWord()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2 rounded-xl text-xs shadow-md active:scale-95 transition">
+            ✨ Lưu từ này vào bài học cho bé
+          </button>
+        </div>
+
+        <!-- Word List -->
+        <div class="bg-white p-3 rounded-2xl border border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-black text-slate-700">Danh sách từ trong bài học:</span>
+            <span id="studioWordsCountBadge" class="text-[11px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0 từ</span>
+          </div>
+          <div id="studioWordList" class="space-y-1.5 max-h-36 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <div class="mt-2 pt-2 border-t flex justify-between items-center text-xs shrink-0">
+        <button onclick="resetDefaults()" class="text-rose-500 font-bold hover:underline">
+          Khôi phục gốc ban đầu
+        </button>
+        <button onclick="closeParentStudio()" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2 rounded-xl font-black shadow">
+          Xong & Quay lại
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Prompt/Input Modal (Thay thế cho prompt() bị chặn trên một số môi trường) -->
+  <div id="customPromptModal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 font-ui">
+    <div class="bg-white rounded-3xl p-5 max-w-xs w-full border-4 border-sky-400 shadow-2xl">
+      <h3 id="customPromptTitle" class="text-base font-black text-slate-800 mb-2">Nhập thông tin</h3>
+      <input id="customPromptInput" type="text" class="w-full px-3 py-2 border-2 border-slate-300 rounded-xl text-sm font-bold mb-3 focus:outline-none focus:border-sky-500" />
+      <div class="flex gap-2">
+        <button onclick="closeCustomPrompt()" class="flex-1 py-2 rounded-xl bg-slate-100 font-bold text-slate-600 text-xs hover:bg-slate-200">Hủy</button>
+        <button id="customPromptOkBtn" class="flex-1 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 font-black text-white text-xs shadow">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // TOAST NOTIFICATION (Không dùng alert)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        error: 'bg-rose-600 text-white border-rose-400',
+        warning: 'bg-amber-500 text-amber-950 border-amber-300',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      toast.className = `px-4 py-2.5 rounded-2xl border-2 shadow-xl text-xs font-black text-center transition-all duration-300 opacity-0 -translate-y-2 ${colors[type] || colors.info}`;
+      toast.innerText = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', '-translate-y-2');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Custom Prompt Helper
+    function openCustomPrompt(title, defaultValue, onConfirm) {
+      document.getElementById('customPromptTitle').innerText = title;
+      const input = document.getElementById('customPromptInput');
+      input.value = defaultValue || '';
+      document.getElementById('customPromptModal').classList.remove('hidden');
+      input.focus();
+      const okBtn = document.getElementById('customPromptOkBtn');
+      okBtn.onclick = () => {
+        const val = input.value.trim();
+        closeCustomPrompt();
+        if (val) onConfirm(val);
+      };
+    }
+    function closeCustomPrompt() {
+      document.getElementById('customPromptModal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // GITHUB REST API SYNC ENGINE (UTF-8 Safe Base64)
+    // =========================================================================
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function base64ToUtf8(base64) {
+      const cleanBase64 = base64.replace(/\s/g, '');
+      const binary = atob(cleanBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder().decode(bytes);
+    }
+
+    function getGitHubConfig() {
+      try {
+        return JSON.parse(localStorage.getItem('safari_gh_config') || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function loadGitHubConfigToUI() {
+      const cfg = getGitHubConfig();
+      const ownerEl = document.getElementById('ghOwnerInput');
+      const repoEl = document.getElementById('ghRepoInput');
+      const pathEl = document.getElementById('ghPathInput');
+      const branchEl = document.getElementById('ghBranchInput');
+      const tokenEl = document.getElementById('ghTokenInput');
+      const autoEl = document.getElementById('ghAutoSyncCheckbox');
+
+      if (ownerEl) ownerEl.value = cfg.owner || '';
+      if (repoEl) repoEl.value = cfg.repo || '';
+      if (pathEl) pathEl.value = cfg.path || 'data.json';
+      if (branchEl) branchEl.value = cfg.branch || 'main';
+      if (tokenEl) tokenEl.value = cfg.token || '';
+      if (autoEl) autoEl.checked = !!cfg.autoSync;
+
+      updateGitHubIndicator(cfg.token && cfg.owner && cfg.repo ? 'ready' : 'disconnected');
+    }
+
+    function updateGitHubIndicator(state, customMsg = null) {
+      const dot = document.getElementById('ghSyncIndicator');
+      const badge = document.getElementById('ghStatusText');
+      if (state === 'syncing') {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping border border-white ml-1 cursor-pointer';
+        if (badge) { badge.innerText = customMsg || 'Đang đồng bộ...'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300'; }
+      } else if (state === 'synced') {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 border border-white ml-1 cursor-pointer';
+        if (badge) { badge.innerText = customMsg || 'Đã đồng bộ ✅'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'; }
+      } else if (state === 'error') {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 border border-white ml-1 cursor-pointer';
+        if (badge) { badge.innerText = customMsg || 'Lỗi đồng bộ'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300'; }
+      } else if (state === 'ready') {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 border border-white ml-1 cursor-pointer';
+        if (badge) { badge.innerText = 'Sẵn sàng'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300'; }
+      } else {
+        if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 border border-white ml-1 cursor-pointer';
+        if (badge) { badge.innerText = 'Chưa kết nối'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300'; }
+      }
+    }
+
+    function saveGitHubConfig() {
+      const cfg = {
+        owner: document.getElementById('ghOwnerInput').value.trim(),
+        repo: document.getElementById('ghRepoInput').value.trim(),
+        path: document.getElementById('ghPathInput').value.trim() || 'data.json',
+        branch: document.getElementById('ghBranchInput').value.trim() || 'main',
+        token: document.getElementById('ghTokenInput').value.trim(),
+        autoSync: document.getElementById('ghAutoSyncCheckbox').checked
+      };
+      localStorage.setItem('safari_gh_config', JSON.stringify(cfg));
+      if (cfg.owner && cfg.repo && cfg.token) {
+        updateGitHubIndicator('ready');
+        showToast('✅ Đã lưu cấu hình GitHub!', 'success');
+      } else {
+        updateGitHubIndicator('disconnected');
+        showToast('Vui lòng nhập đủ Username, Repo và Token', 'warning');
+      }
+    }
+
+    async function pullFromGitHub(isSilent = false) {
+      const cfg = getGitHubConfig();
+      if (!cfg.owner || !cfg.repo) {
+        if (!isSilent) showToast('Vui lòng nhập GitHub Username và tên Repo trước!', 'warning');
+        return;
+      }
+
+      updateGitHubIndicator('syncing', 'Đang tải...');
+      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path || 'data.json'}?ref=${cfg.branch || 'main'}`;
+      const headers = { 'Accept': 'application/vnd.github.v3+json' };
+      if (cfg.token) headers['Authorization'] = `token ${cfg.token}`;
+
+      try {
+        const res = await fetch(url, { headers, cache: 'no-store' });
+        if (res.status === 404) {
+          updateGitHubIndicator('ready', 'Chưa có file');
+          if (!isSilent) showToast('Chưa thấy file data.json trên GitHub. Hãy bấm "Lưu GitHub" để tạo mới!', 'info');
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const json = await res.json();
+        const decoded = base64ToUtf8(json.content);
+        const parsed = JSON.parse(decoded);
+
+        // Hỗ trợ cả định dạng mới { curriculum, stars, strictness } và mảng cũ
+        if (Array.isArray(parsed)) {
+          appData = parsed;
+        } else if (parsed && Array.isArray(parsed.curriculum)) {
+          appData = parsed.curriculum;
+          if (typeof parsed.stars === 'number') {
+            totalStars = parsed.stars;
+            localStorage.setItem('safari_stars', totalStars);
+            document.getElementById('starCounter').innerText = totalStars;
+          }
+          if (parsed.strictness) {
+            setStrictness(parsed.strictness);
+          }
+        } else {
+          throw new Error('Định dạng JSON không hợp lệ');
+        }
+
+        localStorage.setItem('safari_curriculum_v12', JSON.stringify(appData));
+        currentCatIndex = 0;
+        currentLessonIndex = 0;
+        currentWordIndex = 0;
+        renderTabs();
+        renderCurrentCard();
+        if (document.getElementById('parentStudioModal') && !document.getElementById('parentStudioModal').classList.contains('hidden')) {
+          renderStudioCategoriesList();
+          renderStudioLessonOptions();
+          renderStudioWordList();
+        }
+        updateGitHubIndicator('synced', 'Đã tải về ✅');
+        if (!isSilent) showToast('🎉 Đã đồng bộ dữ liệu mới nhất từ GitHub!', 'success');
+      } catch (err) {
+        updateGitHubIndicator('error', 'Lỗi tải');
+        if (!isSilent) showToast(`Không tải được từ GitHub: ${err.message}`, 'error');
+      }
+    }
+
+    async function pushToGitHub(isSilent = false) {
+      const cfg = getGitHubConfig();
+      if (!cfg.owner || !cfg.repo || !cfg.token) {
+        if (!isSilent) showToast('Cần nhập đủ Username, Repo và Token để lưu lên GitHub!', 'warning');
+        return;
+      }
+
+      updateGitHubIndicator('syncing', 'Đang lưu...');
+      const path = cfg.path || 'data.json';
+      const branch = cfg.branch || 'main';
+      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${path}`;
+      const headers = {
+        'Authorization': `token ${cfg.token}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      };
+
+      try {
+        // 1. Lấy SHA hiện tại nếu file đã tồn tại
+        let sha = null;
+        const getRes = await fetch(`${url}?ref=${branch}`, { headers, cache: 'no-store' });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+
+        // 2. Đóng gói dữ liệu đầy đủ
+        const payloadObj = {
+          updatedAt: new Date().toISOString(),
+          stars: totalStars,
+          strictness: strictnessLevel,
+          curriculum: appData
+        };
+        const contentStr = JSON.stringify(payloadObj, null, 2);
+        const contentBase64 = utf8ToBase64(contentStr);
+
+        const body = {
+          message: `KidSpeak Safari sync (${new Date().toLocaleString('vi-VN')})`,
+          content: contentBase64,
+          branch: branch
+        };
+        if (sha) body.sha = sha;
+
+        const putRes = await fetch(url, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        updateGitHubIndicator('synced', 'Đã lưu GitHub ✅');
+        if (!isSilent) showToast('☁️ Đã lưu toàn bộ dữ liệu lên GitHub thành công!', 'success');
+      } catch (err) {
+        updateGitHubIndicator('error', 'Lỗi lưu');
+        if (!isSilent) showToast(`Lỗi lưu GitHub: ${err.message}`, 'error');
+      }
+    }
+
+    // Tự động thử tải file data.json nằm cùng thư mục nếu người dùng chưa cấu hình API
+    async function tryLoadRelativeDataJson() {
+      const cfg = getGitHubConfig();
+      if (cfg.owner && cfg.repo) {
+        await pullFromGitHub(true);
+        return;
+      }
+      try {
+        const res = await fetch('./data.json', { cache: 'no-store' });
+        if (res.ok) {
+          const parsed = await res.json();
+          if (Array.isArray(parsed)) {
+            appData = parsed;
+          } else if (parsed && Array.isArray(parsed.curriculum)) {
+            appData = parsed.curriculum;
+            if (typeof parsed.stars === 'number') {
+              totalStars = parsed.stars;
+              localStorage.setItem('safari_stars', totalStars);
+              document.getElementById('starCounter').innerText = totalStars;
+            }
+          }
+          localStorage.setItem('safari_curriculum_v12', JSON.stringify(appData));
+          renderTabs();
+          renderCurrentCard();
+        }
+      } catch (e) {}
+    }
+
+    // Generator for SVG visuals of Numbers (1-10) with quantity indicators
+    function generateNumberSVG(num, text) {
+      const colors = ['#EF4444', '#F97316', '#F59E0B', '#10B981', '#06B6D4', '#3B82F6', '#6366F1', '#8B5CF6', '#EC4899', '#14B8A6'];
+      const mainColor = colors[(num - 1) % colors.length];
+      let dotsSVG = '';
+      const dotRadius = num > 5 ? 8 : 11;
+      const count = Math.min(num, 10);
+      for (let i = 0; i < count; i++) {
+        const cx = 35 + (i % 5) * 32;
+        const cy = num > 5 ? (i < 5 ? 145 : 172) : 158;
+        dotsSVG += `<circle cx="${cx}" cy="${cy}" r="${dotRadius}" fill="${mainColor}" stroke="#FFFFFF" stroke-width="2.5" />`;
+      }
+      return `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+        <rect x="15" y="15" width="170" height="170" rx="30" fill="#F8FAFC" stroke="${mainColor}" stroke-width="6" />
+        <text x="100" y="115" font-family="'Fredoka', sans-serif" font-size="108" font-weight="900" fill="${mainColor}" text-anchor="middle" dominant-baseline="middle">${num}</text>
+        ${dotsSVG}
+      </svg>`;
+    }
+
+    function generateColorSVG(colorName, hex) {
+      return `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+        <rect x="15" y="15" width="170" height="170" rx="30" fill="${hex}" stroke="#FFFFFF" stroke-width="8"/>
+        <circle cx="100" cy="100" r="48" fill="#FFFFFF" opacity="0.95"/>
+        <path d="M78 85 L122 85 L116 125 A16 16 0 0 1 84 125 Z" fill="${hex}"/>
+        <ellipse cx="100" cy="85" rx="22" ry="7" fill="${hex}" opacity="0.8"/>
+        <path d="M72 82 C65 65 135 65 128 82" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+        <text x="100" y="170" font-family="'Nunito', sans-serif" font-size="20" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="1.5">${colorName.toUpperCase()}</text>
+      </svg>`;
+    }
+
+    function generateSchoolItemSVG(itemKey) {
+      if (itemKey === 'TABLE' || itemKey === 'DESK') {
+        return `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <ellipse cx="100" cy="85" rx="75" ry="32" fill="#D97706"/>
+          <ellipse cx="100" cy="81" rx="72" ry="29" fill="#F59E0B"/>
+          <rect x="42" y="92" width="10" height="68" rx="4" fill="#92400E"/>
+          <rect x="148" y="92" width="10" height="68" rx="4" fill="#92400E"/>
+          <rect x="68" y="98" width="8" height="54" rx="4" fill="#B45309"/>
+          <rect x="124" y="98" width="8" height="54" rx="4" fill="#B45309"/>
+          <path d="M 44 115 L 156 115" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+        </svg>`;
+      }
+      if (itemKey === 'CHAIR') {
+        return `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <rect x="65" y="35" width="70" height="65" rx="12" fill="#3B82F6"/>
+          <rect x="75" y="45" width="50" height="45" rx="8" fill="#93C5FD"/>
+          <polygon points="50,110 150,110 140,132 60,132" fill="#2563EB"/>
+          <rect x="58" y="132" width="8" height="48" rx="3" fill="#1E40AF"/>
+          <rect x="134" y="132" width="8" height="48" rx="3" fill="#1E40AF"/>
+          <rect x="74" y="125" width="6" height="44" rx="3" fill="#1D4ED8"/>
+          <rect x="120" y="125" width="6" height="44" rx="3" fill="#1D4ED8"/>
+        </svg>`;
+      }
+      if (itemKey === 'PEN' || itemKey === 'PENCIL') {
+        return `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <g transform="rotate(45 100 100)">
+            <rect x="86" y="30" width="28" height="110" rx="4" fill="#F59E0B"/>
+            <polygon points="86,140 114,140 100,175" fill="#FDE68A"/>
+            <polygon points="95,162 105,162 100,175" fill="#1E293B"/>
+            <rect x="86" y="20" width="28" height="16" rx="4" fill="#EF4444"/>
+            <rect x="86" y="32" width="28" height="6" fill="#94A3B8"/>
+          </g>
+        </svg>`;
+      }
+      if (itemKey === 'BOOK') {
+        return `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <path d="M 25 140 Q 60 120 100 135 Q 140 120 175 140 L 175 60 Q 140 40 100 55 Q 60 40 25 60 Z" fill="#3B82F6" stroke="#1D4ED8" stroke-width="4"/>
+          <path d="M 30 135 Q 62 118 100 132 L 100 56 Q 62 42 30 58 Z" fill="#FFFFFF"/>
+          <path d="M 170 135 Q 138 118 100 132 L 100 56 Q 138 42 170 58 Z" fill="#F8FAFC"/>
+          <line x1="45" y1="80" x2="85" y2="76" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+          <line x1="45" y1="95" x2="85" y2="91" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+          <line x1="115" y1="76" x2="155" y2="80" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+          <line x1="115" y1="91" x2="155" y2="95" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+        </svg>`;
+      }
+      if (itemKey === 'RULER') {
+        return `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <g transform="rotate(-30 100 100)">
+            <rect x="25" y="80" width="150" height="40" rx="6" fill="#FACC15" stroke="#CA8A04" stroke-width="3"/>
+            ${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(i => `<line x1="${35 + i * 10}" y1="80" x2="${35 + i * 10}" y2="${i % 2 === 0 ? 98 : 90}" stroke="#713F12" stroke-width="2"/>`).join('')}
+          </g>
+        </svg>`;
+      }
+      return null;
+    }
+
+    const HIGH_RES_VECTORS = {
+      ONE: { ipa: '/wʌn/', emoji: '1️⃣', alts: ['one', 'wan', 'won', '1', 'oan'], svgGen: () => generateNumberSVG(1, 'One') },
+      TWO: { ipa: '/tuː/', emoji: '2️⃣', alts: ['two', 'to', 'too', '2', 'tu'], svgGen: () => generateNumberSVG(2, 'Two') },
+      THREE: { ipa: '/θriː/', emoji: '3️⃣', alts: ['three', 'tree', 'free', '3', 'tri'], svgGen: () => generateNumberSVG(3, 'Three') },
+      FOUR: { ipa: '/fɔːr/', emoji: '4️⃣', alts: ['four', 'for', 'fore', '4', 'fo'], svgGen: () => generateNumberSVG(4, 'Four') },
+      FIVE: { ipa: '/faɪv/', emoji: '5️⃣', alts: ['five', 'fai', 'faiv', '5'], svgGen: () => generateNumberSVG(5, 'Five') },
+      SIX: { ipa: '/sɪks/', emoji: '6️⃣', alts: ['six', 'sik', 'siks', '6'], svgGen: () => generateNumberSVG(6, 'Six') },
+      SEVEN: { ipa: '/ˈsev.ən/', emoji: '7️⃣', alts: ['seven', 'sevan', '7'], svgGen: () => generateNumberSVG(7, 'Seven') },
+      EIGHT: { ipa: '/eɪt/', emoji: '8️⃣', alts: ['eight', 'ate', 'ait', '8'], svgGen: () => generateNumberSVG(8, 'Eight') },
+      NINE: { ipa: '/naɪn/', emoji: '9️⃣', alts: ['nine', 'nain', 'nin', '9'], svgGen: () => generateNumberSVG(9, 'Nine') },
+      TEN: { ipa: '/ten/', emoji: '🔟', alts: ['ten', 'tan', '10'], svgGen: () => generateNumberSVG(10, 'Ten') },
+      RED: { ipa: '/red/', emoji: '🔴', alts: ['red', 'rad', 'ret'], svgGen: () => generateColorSVG('Red', '#EF4444') },
+      GREEN: { ipa: '/ɡriːn/', emoji: '🟢', alts: ['green', 'grin', 'gren'], svgGen: () => generateColorSVG('Green', '#22C55E') },
+      BLUE: { ipa: '/bluː/', emoji: '🔵', alts: ['blue', 'bloo', 'blu'], svgGen: () => generateColorSVG('Blue', '#3B82F6') },
+      YELLOW: { ipa: '/ˈjel.oʊ/', emoji: '🟡', alts: ['yellow', 'yello', 'yelo'], svgGen: () => generateColorSVG('Yellow', '#EAB308') },
+      PINK: { ipa: '/pɪŋk/', emoji: '🌸', alts: ['pink', 'ping', 'pik'], svgGen: () => generateColorSVG('Pink', '#EC4899') },
+      ORANGE: { ipa: '/ˈɔːr.ɪndʒ/', emoji: '🟠', alts: ['orange', 'orin'], svgGen: () => generateColorSVG('Orange', '#F97316') },
+      PURPLE: { ipa: '/ˈpɜːr.pəl/', emoji: '🟣', alts: ['purple', 'perple', 'papo'], svgGen: () => generateColorSVG('Purple', '#A855F7') },
+      BLACK: { ipa: '/blæk/', emoji: '⚫', alts: ['black', 'blak'], svgGen: () => generateColorSVG('Black', '#1E293B') },
+      WHITE: { ipa: '/waɪt/', emoji: '⚪', alts: ['white', 'wait', 'wite'], svgGen: () => generateColorSVG('White', '#E2E8F0') },
+      TABLE: { ipa: '/ˈteɪ.bəl/', emoji: '🪑', alts: ['table', 'tebel', 'tebo', 'tayble'], svgGen: () => generateSchoolItemSVG('TABLE') },
+      DESK: { ipa: '/desk/', emoji: '🪑', alts: ['desk', 'dek', 'des'], svgGen: () => generateSchoolItemSVG('DESK') },
+      CHAIR: { ipa: '/tʃer/', emoji: '🪑', alts: ['chair', 'cher', 'share'], svgGen: () => generateSchoolItemSVG('CHAIR') },
+      PEN: { ipa: '/pen/', emoji: '🖊️', alts: ['pen', 'pan', 'pem'], svgGen: () => generateSchoolItemSVG('PEN') },
+      PENCIL: { ipa: '/ˈpen.səl/', emoji: '✏️', alts: ['pencil', 'pensil', 'penso'], svgGen: () => generateSchoolItemSVG('PENCIL') },
+      BOOK: { ipa: '/bʊk/', emoji: '📖', alts: ['book', 'buk', 'booc'], svgGen: () => generateSchoolItemSVG('BOOK') },
+      RULER: { ipa: '/ˈruː.lər/', emoji: '📏', alts: ['ruler', 'rule', 'rooler'], svgGen: () => generateSchoolItemSVG('RULER') },
+      FOX: {
+        ipa: '/fɑːks/', emoji: '🦊',
+        alts: ['fox', 'focks', 'focs', 'fux', 'foks', 'box', 'fax', 'folks', 'pocs', 'vox', 'fark', 'fog', 'fuchs', 'fauxt', 'blocks', 'parks', 'pax', 'foc', 'fok', 'phoc'],
+        svg: `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <polygon points="50,40 75,100 35,90" fill="#EA580C" />
+          <polygon points="150,40 125,100 165,90" fill="#EA580C" />
+          <polygon points="54,48 70,95 42,88" fill="#FEE2E2" />
+          <polygon points="146,48 130,95 158,88" fill="#FEE2E2" />
+          <ellipse cx="100" cy="115" rx="60" ry="50" fill="#F97316"/>
+          <path d="M 60 110 C 65 145 95 160 100 160 C 105 160 135 145 140 110 C 120 125 80 125 60 110 Z" fill="#FFF7ED"/>
+          <circle cx="75" cy="100" r="7" fill="#1E293B"/>
+          <circle cx="125" cy="100" r="7" fill="#1E293B"/>
+          <ellipse cx="100" cy="142" rx="9" ry="6" fill="#0F172A"/>
+        </svg>`
+      },
+      BEAR: {
+        ipa: '/ber/', emoji: '🐻',
+        alts: ['bear', 'bare', 'bair', 'beer', 'ber', 'pair', 'fair', 'care', 'dare', 'tare', 'bay', 'bell', 'baer', 'their', 'there', 'where', 'pear', 'bayer', 'be', 'beo', 'bar'],
+        svg: `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <circle cx="55" cy="65" r="24" fill="#78350F"/>
+          <circle cx="145" cy="65" r="24" fill="#78350F"/>
+          <circle cx="100" cy="115" r="64" fill="#78350F"/>
+          <ellipse cx="100" cy="132" rx="34" ry="24" fill="#FDE68A"/>
+          <circle cx="78" cy="105" r="7" fill="#1E293B"/>
+          <circle cx="122" cy="105" r="7" fill="#1E293B"/>
+          <ellipse cx="100" cy="126" rx="10" ry="7" fill="#1E293B"/>
+        </svg>`
+      },
+      CAR: {
+        ipa: '/kɑːr/', emoji: '🚗',
+        alts: ['car', 'carr', 'kaar', 'cat', 'card', 'cal', 'call', 'care', 'ca', 'cơ', 'cá', 'cà', 'carl', 'cars', 'can', 'kha', 'co'],
+        svg: `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <rect x="40" y="90" width="120" height="44" rx="12" fill="#3B82F6"/>
+          <circle cx="70" cy="134" r="16" fill="#1E293B"/>
+          <circle cx="130" cy="134" r="16" fill="#1E293B"/>
+        </svg>`
+      },
+      BUS: {
+        ipa: '/bʌs/', emoji: '🚌',
+        alts: ['bus', 'buss', 'bass', 'bath', 'buzz', 'bud', 'box', 'boss', 'bớt', 'bất', 'bơt'],
+        svg: `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <rect x="30" y="60" width="140" height="75" rx="16" fill="#FBBF24"/>
+          <circle cx="65" cy="135" r="16" fill="#1E293B"/>
+          <circle cx="135" cy="135" r="16" fill="#1E293B"/>
+        </svg>`
+      },
+      CAT: {
+        ipa: '/kæt/', emoji: '🐱',
+        alts: ['cat', 'kat', 'katt', 'cap', 'cut', 'ket', 'gat', 'hat', 'bat', 'cad', 'can', 'két'],
+        svg: `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <circle cx="100" cy="110" r="65" fill="#FBBF24"/>
+          <polygon points="50,70 60,25 98,60" fill="#F59E0B"/>
+          <polygon points="150,70 140,25 102,60" fill="#F59E0B"/>
+          <circle cx="76" cy="100" r="9" fill="#1E293B"/>
+          <circle cx="124" cy="100" r="9" fill="#1E293B"/>
+          <ellipse cx="100" cy="122" rx="8" ry="6" fill="#F43F5E"/>
+        </svg>`
+      },
+      DOG: {
+        ipa: '/dɒɡ/', emoji: '🐶',
+        alts: ['dog', 'dawg', 'dogg', 'dock', 'doc', 'dark', 'duck', 'dot', 'dug', 'tag', 'đọc'],
+        svg: `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <ellipse cx="100" cy="110" rx="70" ry="60" fill="#D97706"/>
+          <ellipse cx="45" cy="90" rx="18" ry="36" fill="#B45309"/>
+          <ellipse cx="155" cy="90" rx="18" ry="36" fill="#B45309"/>
+          <circle cx="76" cy="104" r="9" fill="#1E293B"/>
+          <circle cx="124" cy="104" r="9" fill="#1E293B"/>
+        </svg>`
+      },
+      DUCK: {
+        ipa: '/dʌk/', emoji: '🦆',
+        alts: ['duck', 'dak', 'dock', 'dack', 'dog', 'dark', 'tuck', 'luck', 'đắc'],
+        svg: `<svg viewBox="0 0 200 200" class="w-full h-full max-h-[300px] drop-shadow-md">
+          <circle cx="100" cy="90" r="56" fill="#FACC15"/>
+          <circle cx="80" cy="80" r="8" fill="#1E293B"/>
+          <ellipse cx="130" cy="100" rx="32" ry="14" fill="#F97316"/>
+        </svg>`
+      }
+    };
+
+    const DEFAULT_DATA = [
+      {
+        id: 'numbers',
+        name: 'Numbers (Số đếm)',
+        icon: '🔢',
+        lessons: [
+          {
+            id: 'num_l1',
+            title: 'Bài 1: Số 1 - 5',
+            words: [
+              { word: 'ONE', ipa: '/wʌn/', img: '', alts: ['one', 'wan', 'won', '1'] },
+              { word: 'TWO', ipa: '/tuː/', img: '', alts: ['two', 'to', 'too', '2'] },
+              { word: 'THREE', ipa: '/θriː/', img: '', alts: ['three', 'tree', 'free', '3'] },
+              { word: 'FOUR', ipa: '/fɔːr/', img: '', alts: ['four', 'for', '4'] },
+              { word: 'FIVE', ipa: '/faɪv/', img: '', alts: ['five', 'faiv', '5'] }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'colors',
+        name: 'Colors (Màu sắc)',
+        icon: '🎨',
+        lessons: [
+          {
+            id: 'col_l1',
+            title: 'Bài 1: Màu cơ bản',
+            words: [
+              { word: 'RED', ipa: '/red/', img: '', alts: ['red', 'rad'] },
+              { word: 'GREEN', ipa: '/ɡriːn/', img: '', alts: ['green', 'grin'] },
+              { word: 'BLUE', ipa: '/bluː/', img: '', alts: ['blue', 'blu'] },
+              { word: 'YELLOW', ipa: '/ˈjel.oʊ/', img: '', alts: ['yellow', 'yello'] }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'school',
+        name: 'School (Trường học)',
+        icon: '🏫',
+        lessons: [
+          {
+            id: 'sch_l1',
+            title: 'Bài 1: Lớp học',
+            words: [
+              { word: 'TABLE', ipa: '/ˈteɪ.bəl/', img: '', alts: ['table', 'tebel', 'tebo'] },
+              { word: 'CHAIR', ipa: '/tʃer/', img: '', alts: ['chair', 'cher'] },
+              { word: 'PEN', ipa: '/pen/', img: '', alts: ['pen', 'pan'] },
+              { word: 'BOOK', ipa: '/bʊk/', img: '', alts: ['book', 'buk'] }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'animals',
+        name: 'Animals (Động vật)',
+        icon: '🦁',
+        lessons: [
+          {
+            id: 'anim_l1',
+            title: 'Bài 1: Thú nuôi',
+            words: [
+              { word: 'CAT', ipa: '/kæt/', img: '', alts: ['cat', 'kat'] },
+              { word: 'DOG', ipa: '/dɒɡ/', img: '', alts: ['dog', 'dawg'] },
+              { word: 'FOX', ipa: '/fɑːks/', img: '', alts: ['fox', 'focks', 'box'] },
+              { word: 'BEAR', ipa: '/ber/', img: '', alts: ['bear', 'bare', 'beer'] }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let appData = JSON.parse(localStorage.getItem('safari_curriculum_v12')) || DEFAULT_DATA;
+    let currentCatIndex = 0;
+    let currentLessonIndex = 0;
+    let currentWordIndex = 0;
+    let totalStars = parseInt(localStorage.getItem('safari_stars') || '0');
+    let attemptsCount = 0;
+    let isListening = false;
+    let isStartingRecognition = false;
+    let currentMode = 'practice';
+    let strictnessLevel = localStorage.getItem('safari_strictness') || 'ultra_easy';
+
+    let quizQuestions = [];
+    let currentQuizIndex = 0;
+    let audioContext = null;
+    let recognition = null;
+    let parentMathSecret = 0;
+    let pendingAction = null;
+    let selectedImageCandidate = '';
+    let preferredFemaleVoice = null;
+    let ttsDebounceTimer = null;
+
+    function saveData() {
+      localStorage.setItem('safari_curriculum_v12', JSON.stringify(appData));
+      const cfg = getGitHubConfig();
+      if (cfg.autoSync && cfg.owner && cfg.repo && cfg.token) {
+        pushToGitHub(true);
+      }
+    }
+
+    function setStrictness(level) {
+      strictnessLevel = level;
+      localStorage.setItem('safari_strictness', level);
+      updateStrictnessUI();
+    }
+
+    function updateStrictnessUI() {
+      const topUltra = document.getElementById('topStrictUltra');
+      const topEasy = document.getElementById('topStrictEasy');
+      const topMed = document.getElementById('topStrictMed');
+      const topHigh = document.getElementById('topStrictHigh');
+      const modalUltra = document.getElementById('modalBtnStrictUltra');
+      const modalEasy = document.getElementById('modalBtnStrictEasy');
+      const modalMed = document.getElementById('modalBtnStrictMed');
+      const modalHigh = document.getElementById('modalBtnStrictHigh');
+      const modalBadge = document.getElementById('modalStrictnessBadge');
+      const cardTag = document.getElementById('cardStrictnessTag');
+
+      const neutralTop = 'px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all text-slate-600 bg-transparent';
+      const neutralModal = 'py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-white border-slate-200 text-slate-700';
+
+      [topUltra, topEasy, topMed, topHigh].forEach(b => { if (b) b.className = neutralTop; });
+      [modalUltra, modalEasy, modalMed, modalHigh].forEach(b => { if (b) b.className = neutralModal; });
+
+      if (strictnessLevel === 'ultra_easy') {
+        if (topUltra) topUltra.className = 'px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all bg-emerald-500 text-white shadow-sm';
+        if (modalUltra) modalUltra.className = 'py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-emerald-500 border-emerald-600 text-white shadow-sm';
+        if (modalBadge) { modalBadge.innerText = 'Siêu Dễ (45%)'; modalBadge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900'; }
+        if (cardTag) { cardTag.innerText = 'Cấp độ: Siêu Dễ (45%)'; cardTag.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300'; }
+      } else if (strictnessLevel === 'easy') {
+        if (topEasy) topEasy.className = 'px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all bg-teal-500 text-white shadow-sm';
+        if (modalEasy) modalEasy.className = 'py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-teal-500 border-teal-600 text-white shadow-sm';
+        if (modalBadge) { modalBadge.innerText = 'Dễ (55%)'; modalBadge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-200 text-teal-900'; }
+        if (cardTag) { cardTag.innerText = 'Cấp độ: Dễ (55%)'; cardTag.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-300'; }
+      } else if (strictnessLevel === 'strict') {
+        if (topHigh) topHigh.className = 'px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all bg-rose-600 text-white shadow-sm';
+        if (modalHigh) modalHigh.className = 'py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-rose-500 border-rose-600 text-white shadow-sm';
+        if (modalBadge) { modalBadge.innerText = 'Nghiêm ngặt (85%)'; modalBadge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-200 text-rose-900'; }
+        if (cardTag) { cardTag.innerText = 'Cấp độ: Khó (85%)'; cardTag.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300'; }
+      } else {
+        if (topMed) topMed.className = 'px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black transition-all bg-amber-400 text-amber-950 shadow-sm';
+        if (modalMed) modalMed.className = 'py-2 px-1 rounded-xl border-2 text-center text-xs font-black transition-all bg-amber-400 border-amber-500 text-amber-950 shadow-sm';
+        if (modalBadge) { modalBadge.innerText = 'Tiêu chuẩn (70%)'; modalBadge.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-200 text-amber-900'; }
+        if (cardTag) { cardTag.innerText = 'Cấp độ: Vừa (70%)'; cardTag.className = 'text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300'; }
+      }
+    }
+
+    function initAudioContext() {
+      try {
+        if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+      } catch (e) {}
+      return audioContext;
+    }
+
+    function playCelebrationFanfare() {
+      const ctx = initAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          gain.gain.setValueAtTime(0.25, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.32);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.34);
+        });
+      } catch (err) {}
+    }
+
+    function playGentleErrorSound() {
+      const ctx = initAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.28);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      } catch (err) {}
+    }
+
+    function loadFemaleTeacherVoice() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return;
+        let found = voices.find(v => (v.lang.includes('en-US') || v.lang.includes('en_US')) && 
+          (v.name.includes('Aria') || v.name.includes('Jenny') || v.name.includes('Natural')));
+        if (!found) found = voices.find(v => (v.lang.includes('en-US') || v.lang.includes('en_US')) && v.name.includes('Zira'));
+        if (!found) found = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+        preferredFemaleVoice = found || voices[0];
+      } catch (err) {}
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadFemaleTeacherVoice;
+      loadFemaleTeacherVoice();
+    }
+
+    function speakTargetWord(customWord = null) {
+      initAudioContext();
+      if (!('speechSynthesis' in window)) { playCelebrationFanfare(); return; }
+      if (ttsDebounceTimer) clearTimeout(ttsDebounceTimer);
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      ttsDebounceTimer = setTimeout(() => {
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          const lesson = getActiveLesson();
+          const word = customWord || (lesson.words[currentWordIndex]?.word) || 'One';
+          const utterance = new SpeechSynthesisUtterance(word);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.82;
+          utterance.pitch = 1.1;
+          loadFemaleTeacherVoice();
+          if (preferredFemaleVoice) utterance.voice = preferredFemaleVoice;
+          const resumeInterval = setInterval(() => {
+            if (!window.speechSynthesis.speaking) clearInterval(resumeInterval);
+            else window.speechSynthesis.resume();
+          }, 250);
+          utterance.onend = () => clearInterval(resumeInterval);
+          utterance.onerror = () => { clearInterval(resumeInterval); playCelebrationFanfare(); };
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {}
+      }, 45);
+    }
+
+    const SpeechClass = window.SpeechRecognition || window.webkitSpeechRecognition || window.msSpeechRecognition;
+
+    function stripVietnameseDiacritics(str) {
+      if (!str) return '';
+      return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+    }
+
+    const EXPLICIT_VN_TRANSLATIONS = [
+      'su tu', 'sư tử', 'con meo', 'con mèo', 'con cho', 'con chó',
+      'con vit', 'con vịt', 'con trau', 'con trâu', 'con voi', 'con khỉ',
+      'con ho', 'con hổ', 'con cao', 'con cáo', 'con gau', 'con gấu',
+      'so mot', 'số 1', 'so hai', 'số 2', 'mau do', 'màu đỏ', 'mau xanh',
+      'cai ban', 'cái bàn', 'cai ghe', 'cái ghế', 'cay but', 'cây bút', 'quyen sach', 'quyển sách'
+    ];
+
+    function isExplicitVietnameseMeaning(phrase) {
+      const lower = phrase.toLowerCase().trim();
+      for (const phraseItem of EXPLICIT_VN_TRANSLATIONS) {
+        if (lower.includes(phraseItem)) return true;
+      }
+      return false;
+    }
+
+    function encodeChildPhonetics(str) {
+      if (!str) return '';
+      let s = stripVietnameseDiacritics(str).replace(/[^a-z]/g, '');
+      if (!s) return '';
+      s = s.replace(/^kn/, 'n').replace(/^wr/, 'r').replace(/^wh/, 'w').replace(/^x/, 's');
+      const firstChar = s[0];
+      let rest = s.slice(1).replace(/[aeiouy]+/g, 'A');
+      rest = rest.replace(/ph/g, 'F').replace(/ck/g, 'K').replace(/c(?=[eiy])/g, 'S')
+                 .replace(/c/g, 'K').replace(/q/g, 'K').replace(/x/g, 'KS')
+                 .replace(/dg/g, 'J').replace(/tch/g, 'CH').replace(/th/g, '0')
+                 .replace(/sh/g, 'X').replace(/ch/g, 'X').replace(/v/g, 'F')
+                 .replace(/z/g, 'S').replace(/b/g, 'P').replace(/d/g, 'T').replace(/g/g, 'K');
+      let out = firstChar.toUpperCase() + rest;
+      let deduplicated = '';
+      for (let i = 0; i < out.length; i++) {
+        if (i === 0 || out[i] !== out[i - 1]) deduplicated += out[i];
+      }
+      return deduplicated;
+    }
+
+    function calculateLevenshtein(a, b) {
+      const dp = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+      for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+      for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]) + 1;
+        }
+      }
+      return dp[a.length][b.length];
+    }
+
+    function evaluateChildSpeech(hypotheses, targetWordObj) {
+      const cleanTarget = targetWordObj.word.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const upperTarget = targetWordObj.word.toUpperCase();
+      for (const phrase of hypotheses) {
+        if (isExplicitVietnameseMeaning(phrase)) return { isMatch: false, isVietnamese: true, heardText: phrase, similarity: 0 };
+      }
+      const childAlts = (targetWordObj.alts || []).map(a => stripVietnameseDiacritics(a.toLowerCase().trim()));
+      if (HIGH_RES_VECTORS[upperTarget]?.alts) {
+        childAlts.push(...HIGH_RES_VECTORS[upperTarget].alts.map(a => stripVietnameseDiacritics(a.toLowerCase().trim())));
+      }
+      let requiredThreshold = 0.45;
+      if (strictnessLevel === 'easy') requiredThreshold = 0.55;
+      if (strictnessLevel === 'medium') requiredThreshold = 0.70;
+      if (strictnessLevel === 'strict') requiredThreshold = 0.85;
+
+      let bestTranscript = hypotheses[0] || '...';
+      let bestSimilarity = 0;
+      const targetPhonetic = encodeChildPhonetics(cleanTarget);
+
+      for (const phrase of hypotheses) {
+        const normalizedPhrase = stripVietnameseDiacritics(phrase);
+        const tokens = normalizedPhrase.split(/[^a-z0-9]+/);
+        for (const rawToken of tokens) {
+          const w = rawToken.trim();
+          if (!w) continue;
+          if (w === cleanTarget || childAlts.includes(w)) return { isMatch: true, isVietnamese: false, heardText: w, similarity: 1.0 };
+          if (cleanTarget.length <= 4) {
+            if (w.startsWith(cleanTarget) || cleanTarget.startsWith(w) || (w.length >= 2 && cleanTarget.includes(w))) {
+              const subScore = Math.max(0.70, 1 - Math.abs(w.length - cleanTarget.length) * 0.15);
+              if (subScore >= requiredThreshold) return { isMatch: true, isVietnamese: false, heardText: w, similarity: subScore };
+            }
+          }
+          const wPhonetic = encodeChildPhonetics(w);
+          if (wPhonetic === targetPhonetic) return { isMatch: true, isVietnamese: false, heardText: w, similarity: 0.95 };
+          const phoneDist = calculateLevenshtein(wPhonetic, targetPhonetic);
+          const maxPhoneLen = Math.max(wPhonetic.length, targetPhonetic.length);
+          const phoneSim = maxPhoneLen > 0 ? (1 - phoneDist / maxPhoneLen) : 0;
+          const rawDist = calculateLevenshtein(w, cleanTarget);
+          const maxRawLen = Math.max(w.length, cleanTarget.length);
+          const rawSim = maxRawLen > 0 ? (1 - rawDist / maxRawLen) : 0;
+          const compositeSim = Math.max(rawSim, phoneSim);
+          if (compositeSim > bestSimilarity) {
+            bestSimilarity = compositeSim;
+            bestTranscript = w;
+          }
+          if (compositeSim >= requiredThreshold) return { isMatch: true, isVietnamese: false, heardText: w, similarity: compositeSim };
+        }
+      }
+      return { isMatch: false, isVietnamese: false, heardText: bestTranscript, similarity: bestSimilarity };
+    }
+
+    function resetMicUI() {
+      isListening = false;
+      isStartingRecognition = false;
+      const btn = document.getElementById('recordBtn');
+      btn.classList.remove('mic-recording-pulse', 'from-red-600', 'to-rose-600');
+      btn.classList.add('from-rose-500', 'to-pink-500');
+      document.getElementById('micIcon').innerText = '🎙️';
+      document.getElementById('micStatusText').innerText = 'Sẵn sàng thu âm';
+      document.getElementById('subHint').innerText = 'Chạm Micro và đọc to tiếng Anh nha!';
+    }
+
+    function setMicActiveUI() {
+      isListening = true;
+      const btn = document.getElementById('recordBtn');
+      btn.classList.add('mic-recording-pulse', 'from-red-600', 'to-rose-600');
+      btn.classList.remove('from-rose-500', 'to-pink-500');
+      document.getElementById('micIcon').innerText = '🛑';
+      document.getElementById('micStatusText').innerText = 'Đang nghe bé nói...';
+      document.getElementById('subHint').innerText = 'Pip đang nghe nè, đọc to lên nhé!';
+      setMascot('Pip đang lắng nghe nè, đọc to rõ lên bằng tiếng Anh nha bé ơi! 👂', '👂');
+    }
+
+    function toggleVoiceInput() {
+      initAudioContext();
+      if (!SpeechClass) {
+        setMascot('Trình duyệt chưa hỗ trợ Web Speech. Bé hãy mở bằng Google Chrome hoặc Microsoft Edge nhé!', '⚠️');
+        showToast('Trình duyệt chưa hỗ trợ nhận dạng giọng nói. Hãy mở bằng Chrome hoặc Edge!', 'error');
+        return;
+      }
+      if (isListening) {
+        if (recognition) { try { recognition.stop(); } catch (e) {} }
+        resetMicUI();
+        return;
+      }
+      if (isStartingRecognition) return;
+      isStartingRecognition = true;
+      setMicActiveUI();
+
+      if (recognition) {
+        try {
+          recognition.onstart = null; recognition.onend = null; recognition.onerror = null; recognition.onresult = null; recognition.abort();
+        } catch (e) {}
+        recognition = null;
+      }
+
+      try {
+        recognition = new SpeechClass();
+        recognition.lang = 'en-US';
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 5;
+        let accumulatedHypotheses = [];
+        let finalSpokenHandled = false;
+
+        recognition.onstart = () => { isStartingRecognition = false; setMicActiveUI(); };
+        recognition.onresult = (event) => {
+          let latestInterim = '';
+          for (let i = 0; i < event.results.length; ++i) {
+            const res = event.results[i];
+            for (let j = 0; j < res.length; ++j) {
+              const text = res[j].transcript.trim().toLowerCase();
+              if (text && !accumulatedHypotheses.includes(text)) accumulatedHypotheses.push(text);
+            }
+            if (!res.isFinal) latestInterim = res[0].transcript;
+          }
+          const displaySample = latestInterim || accumulatedHypotheses[0] || '...';
+          document.getElementById('liveHeardTranscript').innerText = `"${displaySample.trim()}"`;
+          if (event.results[0].isFinal && !finalSpokenHandled) {
+            finalSpokenHandled = true;
+            processSpeechEvaluation(accumulatedHypotheses);
+          }
+        };
+        recognition.onerror = (e) => {
+          isStartingRecognition = false;
+          resetMicUI();
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            setMascot('Trình duyệt chưa được cấp quyền Micro! Ba mẹ hãy kiểm tra cài đặt nhé!', '⚠️');
+            showToast('Quyền Micro bị chặn! Bấm biểu tượng Ổ khóa trên thanh địa chỉ để Cho phép Micro.', 'error');
+          } else {
+            handleSpeechRetry('Chưa nghe rõ', 0);
+          }
+        };
+        recognition.onend = () => {
+          isStartingRecognition = false;
+          resetMicUI();
+          if (!finalSpokenHandled && accumulatedHypotheses.length > 0) {
+            finalSpokenHandled = true;
+            processSpeechEvaluation(accumulatedHypotheses);
+          } else if (!finalSpokenHandled) {
+            handleSpeechRetry('Chưa nghe thấy', 0);
+          }
+        };
+        recognition.start();
+      } catch (err) {
+        resetMicUI();
+      }
+    }
+
+    function processSpeechEvaluation(hypotheses) {
+      const lesson = getActiveLesson();
+      const targetObj = lesson.words[currentWordIndex];
+      const evaluation = evaluateChildSpeech(hypotheses, targetObj);
+      const simPct = Math.round(evaluation.similarity * 100);
+      const matchBadge = document.getElementById('matchPercentBadge');
+      document.getElementById('liveHeardTranscript').innerText = `"${evaluation.heardText}"`;
+
+      if (evaluation.isVietnamese) {
+        matchBadge.className = 'text-amber-600 font-bold';
+        matchBadge.innerText = 'Phát hiện Tiếng Việt (0%)';
+        handleVietnameseAlert(evaluation.heardText, targetObj.word);
+      } else if (evaluation.isMatch) {
+        matchBadge.className = 'text-emerald-600 font-bold';
+        matchBadge.innerText = `Độ khớp: ${simPct}% (ĐÚNG)`;
+        celebrateSuccess(evaluation.heardText, simPct);
+      } else {
+        matchBadge.className = 'text-rose-600 font-bold';
+        matchBadge.innerText = `Độ khớp: ${simPct}% (CHƯA ĐÚNG)`;
+        handleSpeechRetry(evaluation.heardText, simPct);
+      }
+    }
+
+    function handleVietnameseAlert(heardWord, targetWord) {
+      playGentleErrorSound();
+      attemptsCount++;
+      renderAttemptDots();
+      setMascot(`Bé ơi, đó là tiếng Việt ("${heardWord}") rồi! Bé hãy đọc bằng tiếng Anh: "${targetWord}" nhé! 🇬🇧`, '⚠️');
+      setTimeout(() => speakTargetWord(), 1200);
+    }
+
+    function celebrateSuccess(spokenWord, matchPct) {
+      playCelebrationFanfare();
+      totalStars += 1;
+      localStorage.setItem('safari_stars', totalStars);
+      document.getElementById('starCounter').innerText = totalStars;
+      const lesson = getActiveLesson();
+      const targetWord = lesson.words[currentWordIndex].word;
+      setMascot(`XUẤT SẮC! Khớp ${matchPct}%: Bé đọc "${targetWord}" rất chuẩn! 🎉`, '🥳');
+      confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+      attemptsCount = 0;
+      renderAttemptDots();
+      document.getElementById('parentPassWrap').classList.add('hidden');
+      setTimeout(() => navigateWord(1), 1600);
+    }
+
+    function handleSpeechRetry(heardWord, matchPct) {
+      attemptsCount++;
+      renderAttemptDots();
+      if (attemptsCount >= 2) document.getElementById('parentPassWrap').classList.remove('hidden');
+      playGentleErrorSound();
+      const lesson = getActiveLesson();
+      const targetWord = lesson.words[currentWordIndex].word;
+      setMascot(`Chưa chính xác (Độ khớp: ${matchPct}%). Pip nghe là "${heardWord}". Bé nghe cô đọc từ "${targetWord}" rồi thử lại nhé!`, '🥰');
+      setTimeout(() => speakTargetWord(), 1000);
+    }
+
+    function handleGentlePassWord() {
+      totalStars += 1;
+      localStorage.setItem('safari_stars', totalStars);
+      document.getElementById('starCounter').innerText = totalStars;
+      playCelebrationFanfare();
+      confetti({ particleCount: 35, spread: 45, origin: { y: 0.7 } });
+      setMascot('Bé đã rất cố gắng! Pip tặng 1 ngôi sao khen ngợi và sang từ tiếp theo nhé! 🌟', '🌟');
+      attemptsCount = 0;
+      renderAttemptDots();
+      document.getElementById('parentPassWrap').classList.add('hidden');
+      setTimeout(() => navigateWord(1), 1200);
+    }
+
+    function getActiveLesson() {
+      if (!appData || appData.length === 0) appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      if (currentCatIndex >= appData.length) currentCatIndex = 0;
+      const cat = appData[currentCatIndex];
+      if (!cat.lessons || cat.lessons.length === 0) {
+        cat.lessons = [{ id: 'lesson_' + Date.now(), title: 'Bài 1: Cơ bản', words: [] }];
+      }
+      if (currentLessonIndex >= cat.lessons.length) currentLessonIndex = 0;
+      return cat.lessons[currentLessonIndex];
+    }
+
+    function getVisualHTML(wordObj, extraClasses = '') {
+      if (!wordObj) return '<span class="text-7xl">🌟</span>';
+      const cleanWord = wordObj.word.toUpperCase();
+      const dictMatch = HIGH_RES_VECTORS[cleanWord];
+      if (wordObj.img && wordObj.img.trim() !== '') {
+        return `<img src="${wordObj.img}" alt="${wordObj.word}" class="w-full h-full object-contain drop-shadow-md rounded-2xl ${extraClasses}" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'text-7xl\\'>${dictMatch?.emoji || '🌟'}</span>'" />`;
+      }
+      if (dictMatch && dictMatch.svgGen) return `<div class="w-full h-full flex items-center justify-center p-1 ${extraClasses}">${dictMatch.svgGen()}</div>`;
+      if (dictMatch && dictMatch.svg) return `<div class="w-full h-full flex items-center justify-center p-1 ${extraClasses}">${dictMatch.svg}</div>`;
+      const schoolGen = generateSchoolItemSVG(cleanWord);
+      if (schoolGen) return `<div class="w-full h-full flex items-center justify-center p-1 ${extraClasses}">${schoolGen}</div>`;
+      return `<span class="text-7xl sm:text-8xl animate-bounce">${dictMatch?.emoji || '🌟'}</span>`;
+    }
+
+    function renderCurrentCard() {
+      const lesson = getActiveLesson();
+      if (!lesson.words || lesson.words.length === 0) {
+        document.getElementById('cardIndexBadge').innerText = `TỪ 0 / 0`;
+        document.getElementById('targetWord').innerText = 'CHƯA CÓ TỪ';
+        document.getElementById('targetIpa').innerText = '';
+        document.getElementById('visualHolder').innerHTML = '<div class="text-center p-4"><p class="text-xs font-bold text-slate-500">Bài học này chưa có từ vựng. Ba mẹ hãy vào Cài đặt ⚙️ để thêm từ nhé!</p></div>';
+        return;
+      }
+      if (currentWordIndex >= lesson.words.length) currentWordIndex = 0;
+      const wordObj = lesson.words[currentWordIndex];
+      document.getElementById('cardIndexBadge').innerText = `TỪ ${currentWordIndex + 1} / ${lesson.words.length}`;
+      document.getElementById('targetWord').innerText = wordObj.word;
+      document.getElementById('targetIpa').innerText = wordObj.ipa || (HIGH_RES_VECTORS[wordObj.word.toUpperCase()]?.ipa || `/${wordObj.word.toLowerCase()}/`);
+      document.getElementById('liveHeardTranscript').innerText = '"..."';
+      document.getElementById('matchPercentBadge').innerText = 'Độ khớp: 0%';
+      document.getElementById('matchPercentBadge').className = 'text-slate-400';
+      document.getElementById('parentPassWrap').classList.add('hidden');
+      document.getElementById('visualHolder').innerHTML = getVisualHTML(wordObj);
+      renderAttemptDots();
+      setMascot('Bé hãy bấm nút Micro màu đỏ và đọc to từ vựng nhé!', '🐲');
+    }
+
+    function renderAttemptDots() {
+      const container = document.getElementById('attemptDots');
+      container.innerHTML = [0, 1, 2].map(i => `
+        <span class="w-2.5 h-2.5 rounded-full border border-amber-400 ${i < attemptsCount ? 'bg-amber-400' : 'bg-transparent'}"></span>
+      `).join('');
+    }
+
+    function navigateWord(direction) {
+      const lesson = getActiveLesson();
+      if (!lesson.words || lesson.words.length === 0) return;
+      currentWordIndex = (currentWordIndex + direction + lesson.words.length) % lesson.words.length;
+      attemptsCount = 0;
+      renderCurrentCard();
+    }
+
+    function setMascot(text, avatar = '🐲') {
+      document.getElementById('mascotText').innerText = text;
+      document.getElementById('mascotAvatar').innerText = avatar;
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = appData.map((cat, idx) => {
+        const isSelected = idx === currentCatIndex;
+        return `
+          <button onclick="selectCategory(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all flex items-center gap-1.5 shadow-sm shrink-0 ${
+            isSelected ? 'bg-amber-400 text-amber-950 ring-2 ring-amber-300 scale-100' : 'bg-white text-slate-700 hover:bg-amber-50 border border-slate-200'
+          }">
+            <span class="text-sm">${cat.icon || '📁'}</span>
+            <span>${cat.name.split('(')[0].trim()}</span>
+          </button>
+        `;
+      }).join('');
+      renderLessonSelectOptions();
+    }
+
+    function renderLessonSelectOptions() {
+      const cat = appData[currentCatIndex];
+      const select = document.getElementById('lessonSelect');
+      select.innerHTML = (cat.lessons || []).map((l, idx) => `
+        <option value="${idx}" ${idx === currentLessonIndex ? 'selected' : ''}>${l.title}</option>
+      `).join('');
+    }
+
+    function selectCategory(idx) {
+      currentCatIndex = idx;
+      currentLessonIndex = 0;
+      currentWordIndex = 0;
+      attemptsCount = 0;
+      renderTabs();
+      if (currentMode === 'practice') renderCurrentCard();
+      else startQuizForCurrentLesson();
+    }
+
+    function handleSelectLesson(idxStr) {
+      currentLessonIndex = parseInt(idxStr) || 0;
+      currentWordIndex = 0;
+      attemptsCount = 0;
+      if (currentMode === 'practice') renderCurrentCard();
+      else startQuizForCurrentLesson();
+    }
+
+    function switchAppMode(mode) {
+      currentMode = mode;
+      const practiceView = document.getElementById('practiceView');
+      const quizView = document.getElementById('quizView');
+      const practiceBtn = document.getElementById('modePracticeBtn');
+      const quizBtn = document.getElementById('modeQuizBtn');
+      if (mode === 'practice') {
+        practiceView.classList.remove('hidden'); quizView.classList.add('hidden');
+        practiceBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition-all bg-amber-400 text-amber-950 shadow-sm';
+        quizBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition-all text-slate-600 hover:text-slate-900';
+        renderCurrentCard();
+      } else {
+        practiceView.classList.add('hidden'); quizView.classList.remove('hidden');
+        quizBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition-all bg-sky-400 text-sky-950 shadow-sm';
+        practiceBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-black transition-all text-slate-600 hover:text-slate-900';
+        startQuizForCurrentLesson();
+      }
+    }
+
+    function startQuizForCurrentLesson() {
+      const lesson = getActiveLesson();
+      document.getElementById('quizLessonBadge').innerText = `Bài: ${lesson.title}`;
+      if (!lesson.words || lesson.words.length === 0) {
+        document.getElementById('quizOptionsGrid').innerHTML = '<div class="col-span-full py-8 text-center text-xs font-bold text-slate-400">Bài học này chưa có từ vựng để làm bài đố vui!</div>';
+        return;
+      }
+      quizQuestions = [...lesson.words].sort(() => 0.5 - Math.random());
+      currentQuizIndex = 0;
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      if (currentQuizIndex >= quizQuestions.length) { renderQuizCompletionScreen(); return; }
+      const target = quizQuestions[currentQuizIndex];
+      const lesson = getActiveLesson();
+      document.getElementById('quizProgressBadge').innerText = `Câu ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+      document.getElementById('quizFeedbackText').innerText = `Chạm vào bức ảnh đúng với từ cô vừa đọc nhé! 👆`;
+      const otherWordsInLesson = (lesson.words || []).filter(w => w.word !== target.word);
+      let distractors = [...otherWordsInLesson].sort(() => 0.5 - Math.random());
+      if (distractors.length < 3) {
+        const pool = appData.flatMap(c => (c.lessons || []).flatMap(l => l.words))
+                            .filter(w => w.word !== target.word && !distractors.some(d => d.word === w.word));
+        distractors.push(...pool.sort(() => 0.5 - Math.random()).slice(0, 3 - distractors.length));
+      }
+      const choices = [target, ...distractors.slice(0, 3)].sort(() => 0.5 - Math.random());
+      const grid = document.getElementById('quizOptionsGrid');
+      grid.innerHTML = '';
+      choices.forEach(item => {
+        const choiceBtn = document.createElement('button');
+        choiceBtn.className = 'w-full h-full max-h-[140px] sm:max-h-[160px] rounded-2xl border-4 border-slate-200 hover:border-sky-400 bg-slate-50/90 p-1.5 flex flex-col items-center justify-center transition-all active:scale-95 shadow-sm relative overflow-hidden';
+        choiceBtn.innerHTML = `<div class="w-full h-full flex items-center justify-center overflow-hidden pointer-events-none">${getVisualHTML(item, 'max-h-[105px] sm:max-h-[125px]')}</div>`;
+        choiceBtn.onclick = () => handleQuizAnswer(item, target, choiceBtn);
+        grid.appendChild(choiceBtn);
+      });
+      setTimeout(() => speakTargetWord(target.word), 350);
+    }
+
+    function playQuizPromptAudio() {
+      const target = quizQuestions[currentQuizIndex];
+      if (target) speakTargetWord(target.word);
+    }
+
+    function handleQuizAnswer(selectedItem, targetItem, btnElem) {
+      if (selectedItem.word === targetItem.word) {
+        btnElem.classList.remove('border-slate-200');
+        btnElem.classList.add('border-emerald-500', 'bg-emerald-50', 'ring-4', 'ring-emerald-300');
+        playCelebrationFanfare();
+        totalStars += 1;
+        localStorage.setItem('safari_stars', totalStars);
+        document.getElementById('starCounter').innerText = totalStars;
+        document.getElementById('quizFeedbackText').innerHTML = `🎉 <b class="text-emerald-600">CHÍNH XÁC!</b> Đó là "${targetItem.word}"!`;
+        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } });
+        setTimeout(() => { currentQuizIndex++; renderQuizQuestion(); }, 1200);
+      } else {
+        btnElem.classList.add('wobble', 'border-rose-300');
+        playGentleErrorSound();
+        document.getElementById('quizFeedbackText').innerHTML = `💡 Chưa đúng rồi, bé bấm nghe lại và thử lại bức ảnh khác nhé!`;
+        setTimeout(() => btnElem.classList.remove('wobble', 'border-rose-300'), 500);
+      }
+    }
+
+    function renderQuizCompletionScreen() {
+      const grid = document.getElementById('quizOptionsGrid');
+      grid.innerHTML = `
+        <div class="col-span-full flex flex-col items-center justify-center p-4 text-center">
+          <span class="text-5xl animate-bounce mb-2">🏆</span>
+          <h3 class="text-lg font-black text-amber-600 mb-1">HOÀN THÀNH BÀI ĐỐ VUI!</h3>
+          <p class="text-xs font-bold text-slate-600 mb-3">Bé đã trả lời rất giỏi và nhận được thêm sao!</p>
+          <div class="flex gap-2">
+            <button onclick="startQuizForCurrentLesson()" class="bg-amber-400 hover:bg-amber-500 active:scale-95 text-amber-950 font-black px-3 py-1.5 rounded-xl text-xs shadow">🔄 Làm lại</button>
+            <button onclick="switchAppMode('practice')" class="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white font-black px-3 py-1.5 rounded-xl text-xs shadow">🎙️ Luyện nói tiếp</button>
+          </div>
+        </div>
+      `;
+      playCelebrationFanfare();
+      confetti({ particleCount: 70, spread: 70 });
+    }
+
+    function handleLocalImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const base64Url = e.target.result;
+        selectedImageCandidate = base64Url;
+        document.getElementById('newImgUrlInput').value = base64Url;
+        const grid = document.getElementById('imageCandidateGrid');
+        grid.innerHTML = `
+          <div class="col-span-full flex items-center gap-3 p-2 bg-emerald-50 border-2 border-emerald-400 rounded-xl">
+            <img src="${base64Url}" class="w-14 h-14 object-cover rounded-lg shadow-sm" />
+            <div>
+              <span class="text-xs font-black text-emerald-800 block">Đã nạp ảnh từ máy của bạn!</span>
+              <span class="text-[10px] text-slate-500">Bấm "Lưu từ này" bên dưới để hoàn tất.</span>
+            </div>
+          </div>
+        `;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function searchWordImages(queryWord) {
+      const cleanWord = queryWord.trim().toLowerCase();
+      const upper = queryWord.toUpperCase();
+      const grid = document.getElementById('imageCandidateGrid');
+      grid.innerHTML = '<div class="col-span-full py-3 text-center text-xs text-indigo-600 font-bold animate-pulse">🌐 Đang tìm kiếm các hình ảnh thực tế đẹp nhất trên mạng...</div>';
+
+      const results = [];
+      const isPureNumber = /^(one|two|three|four|five|six|seven|eight|nine|ten|[0-9]+)$/i.test(cleanWord);
+      const isPureColor = /^(red|green|blue|yellow|pink|orange|purple|black|white|brown|gray)$/i.test(cleanWord);
+      if (isPureNumber || isPureColor) {
+        if (HIGH_RES_VECTORS[upper]) results.push({ type: 'smart_svg', label: 'Hình Trực Quan Trẻ Em', data: HIGH_RES_VECTORS[upper] });
+      }
+      try {
+        const wikiSummaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanWord)}`;
+        const summaryRes = await fetch(wikiSummaryUrl);
+        if (summaryRes.ok) {
+          const summaryData = await summaryRes.json();
+          if (summaryData.thumbnail && summaryData.thumbnail.source) {
+            results.push({ type: 'photo', label: summaryData.title || cleanWord, url: summaryData.thumbnail.source });
+          }
+        }
+      } catch (e) {}
+      try {
+        const queryTerms = [`${cleanWord} photo`, cleanWord];
+        for (const term of queryTerms) {
+          if (results.filter(r => r.type === 'photo').length >= 5) break;
+          const endpoint = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(term)}&gsrnamespace=6&gsrlimit=10&prop=imageinfo&iiprop=url|mime&iiurlwidth=400&format=json&origin=*`;
+          const res = await fetch(endpoint);
+          if (res.ok) {
+            const json = await res.json();
+            if (json.query && json.query.pages) {
+              Object.values(json.query.pages).forEach(p => {
+                if (p.imageinfo && p.imageinfo[0] && p.imageinfo[0].thumburl) {
+                  const thumb = p.imageinfo[0].thumburl;
+                  const mime = p.imageinfo[0].mime || '';
+                  const title = (p.title || '').toLowerCase();
+                  const isBadDoc = title.includes('document') || title.includes('page') || title.includes('book') || 
+                                   title.includes('sheet') || title.includes('chart') || title.includes('periodic') ||
+                                   title.includes('map') || title.includes('icon') || title.includes('symbol');
+                  if (!isBadDoc && (mime.includes('image/jpeg') || mime.includes('image/png') || thumb.match(/\.(jpg|jpeg|png)/i))) {
+                    if (!results.some(r => r.url === thumb)) results.push({ type: 'photo', label: p.title, url: thumb });
+                  }
+                }
+              });
+            }
+          }
+        }
+      } catch (err) {}
+
+      if (results.filter(r => r.type === 'photo').length === 0 || HIGH_RES_VECTORS[upper] || generateSchoolItemSVG(upper)) {
+        if (HIGH_RES_VECTORS[upper] && !results.some(r => r.type === 'smart_svg')) {
+          results.push({ type: 'smart_svg', label: 'Vector Trẻ Em', data: HIGH_RES_VECTORS[upper] });
+        }
+        const schoolSvg = generateSchoolItemSVG(upper);
+        if (schoolSvg && !results.some(r => r.type === 'school_svg')) {
+          results.push({ type: 'school_svg', label: 'Minh Họa Trường Học', svgContent: schoolSvg });
+        }
+      }
+      if (results.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-2 text-center text-xs text-slate-500">Không tìm thấy ảnh trên mạng. Ba mẹ hãy bấm <b>"📁 Tải ảnh từ máy"</b> ở trên để chọn ảnh cho bé nhé!</div>`;
+        return;
+      }
+      grid.innerHTML = '';
+      results.slice(0, 8).forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'relative aspect-square rounded-xl border-2 border-slate-200 cursor-pointer overflow-hidden p-1 flex items-center justify-center hover:border-indigo-500 bg-slate-50 transition shadow-sm group';
+        if (item.type === 'smart_svg') {
+          card.innerHTML = `<div class="w-full h-full p-1">${item.data.svgGen ? item.data.svgGen() : item.data.svg}</div><span class="absolute bottom-1 text-[8px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-bold shadow">Minh họa</span>`;
+          card.onclick = () => selectCandidateImage('', card);
+        } else if (item.type === 'school_svg') {
+          card.innerHTML = `<div class="w-full h-full p-1">${item.svgContent}</div><span class="absolute bottom-1 text-[8px] bg-sky-600 text-white px-1.5 py-0.5 rounded font-bold shadow">Lớp học</span>`;
+          card.onclick = () => selectCandidateImage('', card);
+        } else {
+          card.innerHTML = `<img src="${item.url}" alt="${item.label}" class="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform duration-200" onerror="this.parentElement.remove()" /><span class="absolute bottom-1 text-[8px] bg-slate-900/70 text-white px-1.5 py-0.5 rounded font-bold shadow">Ảnh thật</span>`;
+          card.onclick = () => selectCandidateImage(item.url, card);
+        }
+        grid.appendChild(card);
+        if (index === 0) selectCandidateImage(item.type === 'photo' ? item.url : '', card);
+      });
+    }
+
+    function selectCandidateImage(url, elem) {
+      selectedImageCandidate = url;
+      document.getElementById('newImgUrlInput').value = url;
+      document.querySelectorAll('#imageCandidateGrid > div').forEach(d => d.classList.remove('ring-4', 'ring-indigo-500', 'border-indigo-500'));
+      if (elem) elem.classList.add('ring-4', 'ring-indigo-500', 'border-indigo-500');
+    }
+
+    function searchWordImagesTrigger() {
+      const word = document.getElementById('newWordInput').value.trim();
+      if (!word) { showToast('Vui lòng gõ từ tiếng Anh trước khi tìm ảnh!', 'warning'); return; }
+      const upper = word.toUpperCase();
+      const dict = HIGH_RES_VECTORS[upper];
+      if (dict) {
+        document.getElementById('newIpaInput').value = dict.ipa;
+        document.getElementById('newAltsInput').value = dict.alts.join(', ');
+      } else {
+        document.getElementById('newIpaInput').value = `/${word.toLowerCase()}/`;
+      }
+      searchWordImages(word);
+    }
+
+    function exportDataToJSON() {
+      const payload = {
+        updatedAt: new Date().toISOString(),
+        stars: totalStars,
+        strictness: strictnessLevel,
+        curriculum: appData
+      };
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", "data.json");
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      showToast('Đã tải file "data.json" về máy!', 'success');
+    }
+
+    function importDataFromJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            appData = imported;
+          } else if (imported && Array.isArray(imported.curriculum)) {
+            appData = imported.curriculum;
+            if (typeof imported.stars === 'number') {
+              totalStars = imported.stars;
+              localStorage.setItem('safari_stars', totalStars);
+              document.getElementById('starCounter').innerText = totalStars;
+            }
+          } else {
+            showToast('File .json không đúng định dạng!', 'error');
+            return;
+          }
+          saveData();
+          currentCatIndex = 0; currentLessonIndex = 0; currentWordIndex = 0;
+          renderTabs(); renderStudioCategoriesList(); renderStudioLessonOptions(); renderStudioWordList(); renderCurrentCard();
+          showToast('🎉 Đã nạp giáo trình từ file .json thành công!', 'success');
+        } catch (err) {
+          showToast('Không thể đọc file .json này!', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderStudioCategoriesList() {
+      const container = document.getElementById('studioCategoriesList');
+      if (!container) return;
+      document.getElementById('topicCountBadge').innerText = `${appData.length} chủ đề`;
+      container.innerHTML = appData.map((cat, idx) => {
+        const isCurrent = idx === currentCatIndex;
+        const totalWords = (cat.lessons || []).reduce((sum, l) => sum + (l.words || []).length, 0);
+        return `
+          <div class="flex items-center justify-between p-2 rounded-xl border ${isCurrent ? 'bg-emerald-100/80 border-emerald-400' : 'bg-white border-slate-200'}">
+            <div class="flex items-center gap-2 cursor-pointer flex-1" onclick="handleStudioChangeCategory(${idx})">
+              <span class="text-lg">${cat.icon || '📁'}</span>
+              <div>
+                <span class="font-black text-xs text-slate-800 ${isCurrent ? 'text-emerald-950' : ''}">${cat.name}</span>
+                <span class="text-[10px] text-slate-500 block">(${cat.lessons.length} bài • ${totalWords} từ)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${isCurrent ? '<span class="text-[10px] font-black text-emerald-700 bg-emerald-200/60 px-2 py-0.5 rounded-md">Đang chọn</span>' : ''}
+              <button onclick="handleDeleteCategoryByIndex(${idx})" class="text-rose-600 hover:text-rose-800 font-bold text-xs px-2 py-1 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition active:scale-95">🗑️ Xóa</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleCreateNewCategory() {
+      const name = document.getElementById('newThemeNameInput').value.trim();
+      const icon = document.getElementById('newThemeIconInput').value.trim() || '🌟';
+      if (!name) { showToast('Vui lòng nhập tên chủ đề mới!', 'warning'); return; }
+      appData.push({ id: 'cat_' + Date.now(), name: name, icon: icon, lessons: [{ id: 'lesson_' + Date.now(), title: 'Bài 1: Cơ bản', words: [] }] });
+      currentCatIndex = appData.length - 1; currentLessonIndex = 0; currentWordIndex = 0;
+      saveData();
+      document.getElementById('newThemeNameInput').value = '';
+      renderTabs(); renderStudioCategoriesList(); renderStudioLessonOptions(); renderStudioWordList(); renderCurrentCard();
+      showToast(`🎉 Đã tạo chủ đề: "${name}"!`, 'success');
+    }
+
+    function handleDeleteCategoryByIndex(idx) {
+      if (appData.length <= 1) { showToast('Cần giữ lại ít nhất 1 chủ đề!', 'warning'); return; }
+      appData.splice(idx, 1);
+      if (currentCatIndex >= appData.length) currentCatIndex = appData.length - 1;
+      currentLessonIndex = 0; currentWordIndex = 0;
+      saveData();
+      renderTabs(); renderStudioCategoriesList(); renderStudioLessonOptions(); renderStudioWordList(); renderCurrentCard();
+      showToast('Đã xóa chủ đề.', 'info');
+    }
+
+    function handleStudioChangeCategory(idx) {
+      currentCatIndex = idx; currentLessonIndex = 0; currentWordIndex = 0;
+      renderTabs(); renderStudioCategoriesList(); renderStudioLessonOptions(); renderStudioWordList(); renderCurrentCard();
+    }
+
+    function handleCreateNewLesson() {
+      openCustomPrompt('Nhập tên bài học mới:', `Bài ${appData[currentCatIndex].lessons.length + 1}`, (name) => {
+        const cat = appData[currentCatIndex];
+        cat.lessons.push({ id: 'lesson_' + Date.now(), title: name, words: [] });
+        currentLessonIndex = cat.lessons.length - 1; currentWordIndex = 0;
+        saveData();
+        renderTabs(); renderStudioLessonOptions(); renderStudioWordList();
+        showToast(`Đã thêm bài học "${name}"`, 'success');
+      });
+    }
+
+    function handleDeleteCurrentLesson() {
+      const cat = appData[currentCatIndex];
+      if (cat.lessons.length <= 1) { showToast('Mỗi chủ đề cần giữ lại ít nhất 1 bài học!', 'warning'); return; }
+      const title = cat.lessons[currentLessonIndex].title;
+      cat.lessons.splice(currentLessonIndex, 1);
+      currentLessonIndex = 0; currentWordIndex = 0;
+      saveData();
+      renderTabs(); renderStudioLessonOptions(); renderStudioWordList(); renderCurrentCard();
+      showToast(`Đã xóa bài "${title}"`, 'info');
+    }
+
+    function renderStudioLessonOptions() {
+      const cat = appData[currentCatIndex];
+      const select = document.getElementById('studioLessonSelect');
+      select.innerHTML = (cat.lessons || []).map((l, idx) => `<option value="${idx}" ${idx === currentLessonIndex ? 'selected' : ''}>${l.title}</option>`).join('');
+      document.getElementById('studioCurrentLessonName').innerText = getActiveLesson().title;
+    }
+
+    function handleStudioChangeLesson(val) {
+      currentLessonIndex = parseInt(val) || 0; currentWordIndex = 0;
+      document.getElementById('studioCurrentLessonName').innerText = getActiveLesson().title;
+      renderStudioWordList(); renderCurrentCard();
+    }
+
+    function openParentGate(action = null) {
+      pendingAction = action;
+      const a = Math.floor(Math.random() * 6) + 3;
+      const b = Math.floor(Math.random() * 5) + 2;
+      parentMathSecret = a + b;
+      document.getElementById('mathQuestion').innerText = `${a} + ${b} = ?`;
+      document.getElementById('mathAnswerInput').value = '';
+      document.getElementById('parentGateModal').classList.remove('hidden');
+    }
+
+    function closeParentGate() {
+      document.getElementById('parentGateModal').classList.add('hidden');
+      pendingAction = null;
+    }
+
+    function verifyParentMath() {
+      const val = parseInt(document.getElementById('mathAnswerInput').value);
+      if (val === parentMathSecret) {
+        const action = pendingAction;
+        closeParentGate();
+        openParentStudio();
+        if (action === 'addCategory') setTimeout(() => document.getElementById('newThemeNameInput')?.focus(), 300);
+        if (action === 'githubSync') setTimeout(() => document.getElementById('githubSyncSection')?.scrollIntoView({ behavior: 'smooth' }), 200);
+      } else {
+        showToast('Phép tính chưa đúng, mời ba mẹ thử lại!', 'error');
+        openParentGate(pendingAction);
+      }
+    }
+
+    function openParentStudio() {
+      updateStrictnessUI();
+      loadGitHubConfigToUI();
+      renderStudioCategoriesList();
+      renderStudioLessonOptions();
+      renderStudioWordList();
+      document.getElementById('parentStudioModal').classList.remove('hidden');
+    }
+
+    function closeParentStudio() {
+      document.getElementById('parentStudioModal').classList.add('hidden');
+      renderTabs(); renderCurrentCard();
+    }
+
+    function renderStudioWordList() {
+      const lesson = getActiveLesson();
+      const listContainer = document.getElementById('studioWordList');
+      document.getElementById('studioWordsCountBadge').innerText = `${lesson.words.length} từ`;
+      if (lesson.words.length === 0) {
+        listContainer.innerHTML = '<p class="text-xs text-slate-400 italic p-2 text-center">Chưa có từ nào trong bài học này.</p>';
+        return;
+      }
+      listContainer.innerHTML = lesson.words.map((w, idx) => `
+        <div class="flex items-center justify-between p-2 bg-slate-50 border border-slate-200 rounded-xl">
+          <div class="flex items-center gap-2">
+            <span class="font-black text-slate-800 text-xs">${w.word}</span>
+            <span class="text-[10px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded font-bold">${w.ipa}</span>
+          </div>
+          <button onclick="deleteWord(${idx})" class="text-rose-600 hover:text-rose-800 font-black text-xs px-2.5 py-1 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition active:scale-95">🗑️ Xóa từ</button>
+        </div>
+      `).join('');
+    }
+
+    function handleAddCustomWord() {
+      const word = document.getElementById('newWordInput').value.trim().toUpperCase();
+      const ipa = document.getElementById('newIpaInput').value.trim() || `/${word.toLowerCase()}/`;
+      const altsRaw = document.getElementById('newAltsInput').value.trim();
+      let imgUrl = document.getElementById('newImgUrlInput').value.trim() || selectedImageCandidate;
+      if (!word) { showToast('Vui lòng nhập từ tiếng Anh!', 'warning'); return; }
+      const alts = altsRaw ? altsRaw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean) : [word.toLowerCase()];
+      const lesson = getActiveLesson();
+      lesson.words.push({ word: word, ipa: ipa, img: imgUrl, alts: alts });
+      saveData();
+      renderStudioWordList(); renderCurrentCard();
+      document.getElementById('newWordInput').value = '';
+      document.getElementById('newIpaInput').value = '';
+      document.getElementById('newAltsInput').value = '';
+      document.getElementById('newImgUrlInput').value = '';
+      selectedImageCandidate = '';
+      document.getElementById('imageCandidateGrid').innerHTML = '<div class="col-span-full py-2 text-center text-xs text-slate-400 italic">Đã thêm từ thành công! Gõ từ tiếp theo để tìm ảnh.</div>';
+      showToast(`✨ Đã thêm từ "${word}" vào "${lesson.title}"!`, 'success');
+    }
+
+    function deleteWord(idx) {
+      const lesson = getActiveLesson();
+      const wName = lesson.words[idx].word;
+      lesson.words.splice(idx, 1);
+      if (currentWordIndex >= lesson.words.length) currentWordIndex = 0;
+      saveData();
+      renderStudioWordList(); renderCurrentCard();
+      showToast(`Đã xóa từ "${wName}"`, 'info');
+    }
+
+    function resetDefaults() {
+      appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      currentCatIndex = 0; currentLessonIndex = 0; currentWordIndex = 0;
+      saveData();
+      renderStudioCategoriesList(); renderStudioLessonOptions(); renderStudioWordList(); renderTabs(); renderCurrentCard();
+      showToast('Đã khôi phục giáo trình gốc ban đầu.', 'info');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('starCounter').innerText = totalStars;
+      renderTabs();
+      renderCurrentCard();
+      loadFemaleTeacherVoice();
+      updateStrictnessUI();
+      loadGitHubConfigToUI();
+      tryLoadRelativeDataJson();
+    });
+  </script>
+</body>
+</html>
